@@ -20,7 +20,7 @@ public class CurrentAccount extends BankAccount {
 
 
     @Override
-    protected boolean canWithdraw(BigDecimal amount) {
+    protected synchronized boolean canWithdraw(BigDecimal amount) {
         return balanceInquiry()
                 .subtract(amount)
                 .compareTo(OVERDRAFT_LIMIT.negate()) >= 0;

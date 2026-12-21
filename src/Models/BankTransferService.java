@@ -13,7 +13,7 @@ public class BankTransferService {
             throw new IllegalArgumentException("Bank cannot be null");
         this.bank = bank;
     }
-    public void transfer(BankAccount source, BankAccount destination, BigDecimal amount) throws InsufficientFundsException {
+    public  void transfer(BankAccount source, BankAccount destination, BigDecimal amount) throws InsufficientFundsException {
         if(source == null || destination == null)
             throw new IllegalArgumentException("Cannot transfer null source or null destination");
 
@@ -28,10 +28,15 @@ public class BankTransferService {
             throw new IllegalArgumentException("destination account is not registered in this bank");
         else if(source.equals(destination))
             throw new IllegalArgumentException("Cannot transfer to the same account");
-        else if(!source.canWithdraw(amount))
-            throw new InsufficientFundsException("Insufficient Funds For Source Account");
         else{
-            registeredSource.withdrawal(amount);
+            synchronized (registeredSource) {
+                if (!registeredSource.canWithdraw(amount)) {
+                    throw new InsufficientFundsException("Insufficient funds for source account");
+                }
+
+                registeredSource.withdrawal(amount);
+            }
+
             registeredDestination.deposit(amount);
         }
     }

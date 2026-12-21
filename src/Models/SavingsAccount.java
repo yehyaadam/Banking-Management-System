@@ -11,7 +11,7 @@ public class SavingsAccount extends BankAccount {
     }
 
     @Override
-    protected boolean canWithdraw(BigDecimal amount) {
+    protected synchronized boolean canWithdraw(BigDecimal amount) {
         return balanceInquiry()
                 .subtract(amount)
                 .compareTo(MINIMUM_BALANCE) >= 0;

@@ -9,7 +9,7 @@ public class Bank {
     private final LinkedHashMap<UUID, Customer> customers = new LinkedHashMap<>();
     private final AtomicLong accountNumCounter = new AtomicLong(1000);
 
-    public void addCustomer(Customer customer){
+    public synchronized void addCustomer(Customer customer){
         if (customer == null) {
             throw new IllegalArgumentException("Customer cannot be null");
         }
@@ -21,7 +21,7 @@ public class Bank {
         customers.put(customer.getCustomerID(), customer);
     }
 
-    public BankAccount createAccount(AccountType accountType, BigDecimal balance, Customer accountHolder){
+    public synchronized BankAccount createAccount(AccountType accountType, BigDecimal balance, Customer accountHolder){
         BankAccount bankAccount = null;
         Customer registeredCustomer = null;
         String accountNumber = null;
@@ -42,7 +42,7 @@ public class Bank {
                 case CURRENT:
                     accountNumber  = generateUniqueAccountNumber();
                     bankAccount = new CurrentAccount(balance, accountNumber, registeredCustomer);
-                    bankAccounts.put(accountNumber, bankAccount);
+                     bankAccounts.put(accountNumber, bankAccount);
                     break;
 
                 case SAVINGS:
@@ -54,14 +54,14 @@ public class Bank {
         return bankAccount;
     }
 
-    public BankAccount searchAccount(String accountNumber){
+    public synchronized BankAccount searchAccount(String accountNumber){
         if(accountNumber != null && !accountNumber.trim().isEmpty()){
             return bankAccounts.get(accountNumber.trim());
         }
             return null;
     }
 
-    public Customer searchCustomer(UUID customerID){
+    public synchronized Customer searchCustomer(UUID customerID){
         if(customerID == null){
             throw new IllegalArgumentException("Customer ID cannot be null");
         }
@@ -73,7 +73,7 @@ public class Bank {
 
 
 
-    public ArrayList<BankAccount> searchBankAccountsWithCustomer(Customer customer){
+    public synchronized ArrayList<BankAccount> searchBankAccountsWithCustomer(Customer customer){
         if(customer == null){
            throw new IllegalArgumentException("Customer cannot be null");
         }
@@ -86,15 +86,29 @@ public class Bank {
         return customerAccounts;
     }
 
-    public ArrayList<BankAccount> getBankAccounts() {
+    public synchronized ArrayList<BankAccount> getBankAccounts() {
         return new ArrayList<>(bankAccounts.values());
     }
 
-    public ArrayList<Customer> getCustomers() {
+    public synchronized ArrayList<Customer> getCustomers() {
         return new ArrayList<>(customers.values());
     }
 
     private String generateUniqueAccountNumber(){
         return "Account-" +    accountNumCounter.getAndIncrement();
     }
+
+    public List<BankAccount> findExistingAccounts(List<String> accountNumbers){
+        if(accountNumbers == null)
+            throw new IllegalArgumentException("Account numbers cannot be null");
+        Set<BankAccount> foundBankAccounts = new LinkedHashSet<>();
+        for(String accountNumber : accountNumbers){
+                BankAccount bankAccount = searchAccount(accountNumber);
+                if(bankAccount != null){
+                    foundBankAccounts.add(bankAccount);
+            }
+        }
+        return new ArrayList<>(foundBankAccounts);
+    }
+
 }

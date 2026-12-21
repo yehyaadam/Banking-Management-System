@@ -23,7 +23,7 @@ public abstract class BankAccount implements AccountOperations{
     }
 
     public abstract AccountType getAccountType();
-    protected abstract boolean canWithdraw(BigDecimal amount);
+    protected abstract  boolean canWithdraw(BigDecimal amount);
 
     public String getAccountNumber() {
         return accountNumber;
@@ -33,14 +33,14 @@ public abstract class BankAccount implements AccountOperations{
         return accountHolder;
     }
 
-    public ArrayList<Transaction> getTransactions() {
+    public synchronized ArrayList<Transaction> getTransactions() {
         return new ArrayList<>(transactions);
     }
 
 
 
     @Override
-    public final void withdrawal(BigDecimal amount) {
+    public final synchronized void  withdrawal(BigDecimal amount) {
         if(amount == null || amount.compareTo(BigDecimal.ZERO) <= 0){
             throw new IllegalArgumentException("Cannot Withdraw Negative, Zero or NULL Amount");
         }
@@ -60,7 +60,7 @@ public abstract class BankAccount implements AccountOperations{
 
 
     @Override
-    public void deposit(BigDecimal amount) {
+    public synchronized void deposit(BigDecimal amount) {
         if( amount  == null || amount.compareTo(BigDecimal.ZERO) <= 0){
             throw new IllegalArgumentException("Cannot Deposit Negative, Zero or NULL Amount");
         }
@@ -79,7 +79,7 @@ public abstract class BankAccount implements AccountOperations{
     }
 
     @Override
-    public BigDecimal balanceInquiry() {
+    public synchronized BigDecimal balanceInquiry() {
         return this.balance;
     }
 }
