@@ -23,6 +23,14 @@ It is designed to apply software engineering concepts through practical implemen
 - Input validation and business rule enforcement.
 - Defensive copying to protect internal collections.
 
+## Phase 02 — Collections, Generics & Exceptions
+
+- The bank uses typed `LinkedHashMap` collections to look up customers by UUID and accounts by account number.
+- Customer and account getters return separate lists in insertion order.
+- Transfers verify that both account objects are registered with the same bank. Two banks can issue the same account number.
+- Invalid requests throw `IllegalArgumentException`. If the source account's withdrawal rules reject a valid amount, the service throws the checked `InsufficientFundsException`.
+- A successful transfer records one withdrawal and one deposit. Transfers rejected during validation leave balances and transaction histories unchanged.
+
 ## Architecture & Class Responsibilities
 
 | Class | Responsibility |
@@ -35,6 +43,7 @@ It is designed to apply software engineering concepts through practical implemen
 | `Transaction` | Represents an immutable financial transaction. |
 | `BankTransferService` | Handles account-to-account transfer operations. |
 | `AccountOperations` | Defines the contract for account operations. |
+| `InsufficientFundsException` | Reports when the source account's withdrawal rules reject a transfer. |
 
 ## Technical Concepts Applied
 
@@ -87,14 +96,15 @@ The project is organized into ten development phases:
 | Phase | Scope | Status |
 |---|---|---|
 | 01 | Java OOP & Core Foundations | Completed |
-| 02 | Collections, Generics & Exceptions | Planned |
+| 02 | Collections, Generics & Exceptions | Implemented |
 | 03 | Multithreading & Concurrency | Planned |
 | 04 | SOLID Principles & Design Patterns | Planned |
 | 05 | Spring Core | Planned |
 | 06 | Spring Boot & REST APIs | Planned |
 | 07 | JPA, Hibernate & SQL | Planned |
 | 08 | Transactions & Database Management | Planned |
-| 09 | Unit Testing (JUnit & Mockito) | Planned |
+| 09 | Unit & Integration Testing (JUnit & Mockito) | Planned |
+| 10 | Final Integration & Release | Planned |
 
 ## Branching & Versioning Strategy
 
@@ -105,14 +115,14 @@ Version tags are used to identify completed milestones and stable project versio
 Example:
 
 - `phase-01-oop-core` — Phase 1 implementation.
-- `phase-02-collections` — Phase 2 implementation.
+- `Phase-02-Collections,Generics&Exceptions` — Phase 2 implementation.
 - `v1.0.0` — First completed project milestone.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Java Development Kit (JDK).
+- Java Development Kit (JDK 8 or later).
 - IntelliJ IDEA or another Java IDE.
 - Git.
 
@@ -126,17 +136,18 @@ Example:
 
 2. Open the project in your preferred Java IDE.
 3. Checkout the required development branch.
-4. Build and run the project.
+4. Build the project in your IDE.
 
 ## Future Improvements
 
-- Introduce the Java Collections Framework where appropriate.
-- Improve exception handling with custom exceptions.
-- Implement thread-safe banking operations.
-- Apply SOLID principles and additional design patterns.
-- Introduce Spring Boot and RESTful APIs.
-- Integrate relational database persistence using JPA and Hibernate.
-- Add automated unit and integration testing.
+- **Phase 03 — Multithreading & Concurrency.** Implement thread-safe banking operations.
+- **Phase 04 — SOLID, Design Patterns & Clean Code.** Apply SOLID principles and additional design patterns where they simplify the code.
+- **Phase 05 — Spring Core.** Introduce Spring-managed components and constructor dependency injection.
+- **Phase 06 — Spring Boot & REST APIs.** Expose customer, account, and transfer operations through REST APIs.
+- **Phase 07 — JPA, Hibernate & SQL.** Persist customers, accounts, and transactions in a relational database.
+- **Phase 08 — Transactions & Database Management.** Make transfers atomic and verify that failures roll back both balance changes and transaction records.
+- **Phase 09 — Unit & Integration Testing.** Add automated tests for business rules, REST APIs, and database operations.
+- **Phase 10 — Final Integration & Release.** Verify the complete banking flow from a fresh clone, document setup and usage, and publish a tagged release.
 
 ---
 

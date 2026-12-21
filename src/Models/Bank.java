@@ -1,14 +1,12 @@
 package Models;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class Bank {
-    private final List<BankAccount> bankAccounts = new ArrayList<>();
-    private final List<Customer> customers = new ArrayList<>();
+    private final LinkedHashMap<String, BankAccount> bankAccounts = new LinkedHashMap<>();
+    private final LinkedHashMap<UUID, Customer> customers = new LinkedHashMap<>();
     private final AtomicLong accountNumCounter = new AtomicLong(1000);
 
     public void addCustomer(Customer customer){
@@ -16,18 +14,17 @@ public class Bank {
             throw new IllegalArgumentException("Customer cannot be null");
         }
         else{
-            for(Customer customer1 : customers){
-                if(customer1.equals(customer)) {
-                    throw new IllegalArgumentException("Customer already exists");
-                }
+            if(customers.containsKey(customer.getCustomerID())){
+                throw new IllegalArgumentException("Customer with ID " + customer.getCustomerID() + " already exists");
             }
         }
-        customers.add(customer);
+        customers.put(customer.getCustomerID(), customer);
     }
 
     public BankAccount createAccount(AccountType accountType, BigDecimal balance, Customer accountHolder){
         BankAccount bankAccount = null;
         Customer registeredCustomer = null;
+        String accountNumber = null;
         if(accountHolder == null){
             throw new IllegalArgumentException("Account holder cannot be null");
         }
@@ -35,25 +32,23 @@ public class Bank {
             throw new IllegalArgumentException("Account type cannot be null");
         }
         else {
-            for(Customer customer1 : customers){
-                if(customer1.equals(accountHolder)) {
-                    registeredCustomer = customer1;
-                   break;
-                }
-            }
+            registeredCustomer = customers.get(accountHolder.getCustomerID());
+
             if(registeredCustomer == null) {
                 throw new IllegalArgumentException("Customer does not exist");
             }
         }
             switch(accountType){
                 case CURRENT:
-                    bankAccount = new CurrentAccount(balance, generateUniqueAccountNumber(), registeredCustomer);
-                    bankAccounts.add(bankAccount);
+                    accountNumber  = generateUniqueAccountNumber();
+                    bankAccount = new CurrentAccount(balance, accountNumber, registeredCustomer);
+                    bankAccounts.put(accountNumber, bankAccount);
                     break;
 
                 case SAVINGS:
-                    bankAccount = new SavingsAccount(balance, generateUniqueAccountNumber(), registeredCustomer);
-                    bankAccounts.add(bankAccount);
+                    accountNumber = generateUniqueAccountNumber();
+                    bankAccount = new SavingsAccount(balance, accountNumber, registeredCustomer);
+                    bankAccounts.put(accountNumber, bankAccount);
                     break;
             }
         return bankAccount;
@@ -61,11 +56,7 @@ public class Bank {
 
     public BankAccount searchAccount(String accountNumber){
         if(accountNumber != null && !accountNumber.trim().isEmpty()){
-            for (BankAccount bankAccount : bankAccounts) {
-                if (bankAccount.getAccountNumber().equals(accountNumber.trim())) {
-                    return bankAccount;
-                }
-            }
+            return bankAccounts.get(accountNumber.trim());
         }
             return null;
     }
@@ -74,12 +65,10 @@ public class Bank {
         if(customerID == null){
             throw new IllegalArgumentException("Customer ID cannot be null");
         }
-        for (Customer customer : customers) {
-            if (customer.getCustomerID().equals(customerID)) {
-                return customer;
-            }
+       else if(!customers.containsKey(customerID)){
+            throw new IllegalArgumentException("Customer does not exist");
         }
-        throw new IllegalArgumentException("Customer does not exist");
+           return customers.get(customerID);
     }
 
 
@@ -89,19 +78,20 @@ public class Bank {
            throw new IllegalArgumentException("Customer cannot be null");
         }
         ArrayList<BankAccount> customerAccounts = new ArrayList<>();
-        for (BankAccount bankAccount : bankAccounts) {
-            if(bankAccount.getAccountHolder().equals(customer))
+        for(BankAccount bankAccount : bankAccounts.values()){
+            if(bankAccount.getAccountHolder().equals(customer)){
                 customerAccounts.add(bankAccount);
+            }
         }
         return customerAccounts;
     }
 
     public ArrayList<BankAccount> getBankAccounts() {
-        return new ArrayList<>(bankAccounts);
+        return new ArrayList<>(bankAccounts.values());
     }
 
     public ArrayList<Customer> getCustomers() {
-        return new ArrayList<>(customers);
+        return new ArrayList<>(customers.values());
     }
 
     private String generateUniqueAccountNumber(){
