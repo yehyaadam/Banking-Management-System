@@ -31,6 +31,13 @@ It is designed to apply software engineering concepts through practical implemen
 - Invalid requests throw `IllegalArgumentException`. If the source account's withdrawal rules reject a valid amount, the service throws the checked `InsufficientFundsException`.
 - A successful transfer records one withdrawal and one deposit. Transfers rejected during validation leave balances and transaction histories unchanged.
 
+## Phase 03 — Multithreading & Concurrency
+
+- `Bank` uses the same lock for customer registration, account creation, lookups, and collection snapshots. `AtomicLong` keeps account number generation atomic within each bank.
+- `BankAccount` uses one lock per account for balance changes and transaction history. A withdrawal checks the account rules, updates the balance, and records the transaction while holding that lock.
+- `BankTransferService` holds the source account's lock across the eligibility check and debit. It releases that lock before calling `deposit()` on the destination.
+- `Main.java` runs local checks for Phases 1–3. The concurrency checks use `ExecutorService` and wait for task completion with `Future.get()`.
+
 ## Architecture & Class Responsibilities
 
 | Class | Responsibility |
@@ -97,7 +104,7 @@ The project is organized into ten development phases:
 |---|---|---|
 | 01 | Java OOP & Core Foundations | Completed |
 | 02 | Collections, Generics & Exceptions | Implemented |
-| 03 | Multithreading & Concurrency | Planned |
+| 03 | Multithreading & Concurrency | Implemented |
 | 04 | SOLID Principles & Design Patterns | Planned |
 | 05 | Spring Core | Planned |
 | 06 | Spring Boot & REST APIs | Planned |
@@ -116,6 +123,7 @@ Example:
 
 - `phase-01-oop-core` — Phase 1 implementation.
 - `Phase-02-Collections,Generics&Exceptions` — Phase 2 implementation.
+- `Phase-03-Multithreading&Concurrency` — Phase 3 implementation.
 - `v1.0.0` — First completed project milestone.
 
 ## Getting Started
@@ -135,12 +143,24 @@ Example:
    ```
 
 2. Open the project in your preferred Java IDE.
-3. Checkout the required development branch.
-4. Build the project in your IDE.
+3. Check out `Phase-03-Multithreading&Concurrency`.
+4. Build the project in your IDE and run `Main` to check Phases 1–3.
+
+### Run the checks from PowerShell
+
+From the repository root, use the following commands with a JDK 9 or later that supports Java 8 compilation.
+
+```powershell
+New-Item -ItemType Directory -Path out -Force | Out-Null
+$sources = @(Get-ChildItem -Path src -Recurse -File -Filter '*.java' | ForEach-Object { $_.FullName })
+javac --release 8 -d out @sources
+java -cp out Main
+```
+
+With a JDK 8 compiler, use `javac -d out @sources`. `Main` prints a pass message for each phase and throws if a check fails.
 
 ## Future Improvements
 
-- **Phase 03 — Multithreading & Concurrency.** Implement thread-safe banking operations.
 - **Phase 04 — SOLID, Design Patterns & Clean Code.** Apply SOLID principles and additional design patterns where they simplify the code.
 - **Phase 05 — Spring Core.** Introduce Spring-managed components and constructor dependency injection.
 - **Phase 06 — Spring Boot & REST APIs.** Expose customer, account, and transfer operations through REST APIs.
