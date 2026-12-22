@@ -1,46 +1,43 @@
-# Banking Management System — Phase 04
+# Banking Management System — Phase 05
 
-**SOLID, Design Patterns & Clean Code**
+**Spring Core with XML configuration**
 
-This branch refactors account creation in the in-memory banking system. A Simple Factory constructs the requested account, and the bank manages customer validation, account numbering, and registration.
+This branch uses the Spring IoC container to create the in-memory bank and its transfer service. Spring injects the same `Bank` instance that the application uses to register customers and open accounts.
 
-## What Changed in Phase 04
+## What Changed in Phase 05
 
-| Component | Responsibility |
+| File | Responsibility |
 | --- | --- |
-| [`AccountFactory`](src/Models/AccountFactory.java) | Selects `SavingsAccount` or `CurrentAccount` and returns it as a `BankAccount`. |
-| [`Bank`](src/Models/Bank.java) | Looks up the registered customer, assigns an account number, delegates construction, and stores the resulting account. |
-| `SavingsAccount` and `CurrentAccount` | Enforce the account-specific rules for opening balances and withdrawals. |
-
-The account type switch lives in the factory. `Bank` registers the returned account through one insertion path under its existing lock. A current account can open with a balance of zero, and a savings account still requires an opening balance of at least 1,000.
+| [`pom.xml`](pom.xml) | Compiles for Java 8 and brings in `spring-context` 5.3.39. Java sources are under `src`, and Maven copies `resources` to the classpath. |
+| [`applicationContext.xml`](resources/applicationContext.xml) | Defines `bank1` and injects it into `BankTransferService` through `constructor-arg`. |
+| [`SpringXmlDemo`](src/config/SpringXmlDemo.java) | Loads the XML context and reports the number of bean definitions. |
+| [`Main`](src/Main.java) | Runs the checks for Phases 1–5. The Phase 5 check creates accounts through the Spring-managed bank and transfers funds through the Spring-managed service. |
 
 ## Build and Run
 
-Use Git and JDK 8 or later. Open the checkout in your Java IDE and run `Main`.
+Use JDK 8 and Maven 3.9. Open `pom.xml` as a Maven project in IntelliJ IDEA and run `Main` to run all five checks. Run `config.SpringXmlDemo` to verify that the XML context loads with two bean definitions.
 
 ```bash
-git clone --branch "Phase-04-SOLID,DesignPatterns&CleanCode" https://github.com/yehyaadam/Banking-Management-System.git
+git clone --branch "Phase-05-SpringCore" https://github.com/yehyaadam/Banking-Management-System.git
 cd Banking-Management-System
 ```
 
-In PowerShell, run the following with a JDK that supports Java 8 compilation.
+To build and run the checks from PowerShell with `mvn` on your PATH, run the following commands.
 
 ```powershell
-New-Item -ItemType Directory -Path out -Force | Out-Null
-$sources = @(Get-ChildItem -Path src -Recurse -File -Filter '*.java' | ForEach-Object { $_.FullName })
-javac --release 8 -d out @sources
-java -cp out Main
+mvn compile org.apache.maven.plugins:maven-dependency-plugin:3.6.1:build-classpath '-Dmdep.outputFile=target/runtime-classpath.txt'
+$dependencies = (Get-Content target/runtime-classpath.txt -Raw).Trim()
+java -cp "target/classes;$dependencies" Main
 ```
 
-With a JDK 8 compiler, use `javac -d out @sources`. `Main` runs the Phase 01–04 checks for account rules, transfers, concurrent operations, and the account factory.
+The Phase 5 check transfers 200 between accounts with opening balances of 1,500 and 500. It checks final balances of 1,300 and 700 and one transaction on each account.
 
 ## Future Improvements
 
-- **Phase 05 — Spring Core.** Introduce Spring-managed components and constructor injection.
 - **Phase 06 — Spring Boot & REST APIs.** Expose customer, account, and transfer operations through REST APIs.
 - **Phase 07 — JPA, Hibernate & SQL.** Persist customers, accounts, and transactions in a relational database.
 - **Phase 08 — Transactions & Database Management.** Commit the debit, credit, and transaction records together and verify database rollback.
 - **Phase 09 — Unit & Integration Testing.** Add automated tests for business rules, REST APIs, and database operations.
 - **Phase 10 — Final Integration & Release.** Verify the complete flow from a fresh clone, document setup and usage, and publish a tagged release.
 
-[Phase 03 concurrency](https://github.com/yehyaadam/Banking-Management-System/tree/Phase-03-Multithreading%26Concurrency)
+[Phase 04 account factory](https://github.com/yehyaadam/Banking-Management-System/tree/Phase-04-SOLID%2CDesignPatterns%26CleanCode)

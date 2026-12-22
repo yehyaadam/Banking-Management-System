@@ -8,6 +8,7 @@ import Models.CurrentAccount;
 import Models.Customer;
 import Models.SavingsAccount;
 import Models.TransactionType;
+import org.springframework.context.support.ClassPathXmlApplicationContext;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ public class Main {
         checkPhase02();
         checkPhase03();
         checkPhase04();
+        checkPhase05();
     }
 
     private static void checkPhase01() throws Exception {
@@ -135,6 +137,28 @@ public class Main {
         require(bank.getBankAccounts().size() == accountCount, "Rejected accounts are not registered");
 
         System.out.println("Phase 04 passed: account factory, registration, and opening balance rules.");
+    }
+
+    private static void checkPhase05() throws InsufficientFundsException {
+        try (ClassPathXmlApplicationContext context =
+                     new ClassPathXmlApplicationContext("applicationContext.xml")) {
+            Bank bank = context.getBean(Bank.class);
+            BankTransferService service = context.getBean(BankTransferService.class);
+            Customer customer = registerCustomer(bank);
+            BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1500), customer);
+            BankAccount current = bank.createAccount(AccountType.CURRENT, money(500), customer);
+
+            service.transfer(savings, current, money(200));
+
+            checkAccount(savings, 1300, 1);
+            checkAccount(current, 700, 1);
+            require(savings.getTransactions().get(0).getTransactionType() == TransactionType.WITHDRAWAL,
+                    "Spring transfer records a source withdrawal");
+            require(current.getTransactions().get(0).getTransactionType() == TransactionType.DEPOSIT,
+                    "Spring transfer records a destination deposit");
+        }
+
+        System.out.println("Phase 05 passed: Spring XML wiring, transfer balances, and transaction history.");
     }
 
     private static void checkConcurrentWithdrawalsAndDeposits(ExecutorService workers) throws Exception {
