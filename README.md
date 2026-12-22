@@ -32,7 +32,7 @@ javac --release 8 -d out @sources
 java -cp out Main
 ```
 
-With a JDK 8 compiler, use `javac -d out @sources`. `Main` runs the Phase 01–03 regression checks for account rules, transfers, and concurrent operations against the refactored code.
+With a JDK 8 compiler, use `javac -d out @sources`. `Main` runs the Phase 01–04 checks for account rules, transfers, concurrent operations, and the account factory.
 
 ## Future Improvements
 

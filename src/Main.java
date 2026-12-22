@@ -1,9 +1,12 @@
 import Exceptions.InsufficientFundsException;
+import Models.AccountFactory;
 import Models.AccountType;
 import Models.Bank;
 import Models.BankAccount;
 import Models.BankTransferService;
+import Models.CurrentAccount;
 import Models.Customer;
+import Models.SavingsAccount;
 import Models.TransactionType;
 
 import java.math.BigDecimal;
@@ -24,6 +27,7 @@ public class Main {
         checkPhase01();
         checkPhase02();
         checkPhase03();
+        checkPhase04();
     }
 
     private static void checkPhase01() throws Exception {
@@ -93,6 +97,44 @@ public class Main {
         }
 
         System.out.println("Phase 03 passed: concurrent withdrawals, deposits, account lookups, and transfers.");
+    }
+
+    private static void checkPhase04() throws Exception {
+        Bank bank = new Bank();
+        Customer customer = registerCustomer(bank);
+        AccountFactory factory = new AccountFactory();
+
+        BankAccount factorySavings = factory.createAccount(AccountType.SAVINGS, money(1000), "Factory-1", customer);
+        BankAccount factoryCurrent = factory.createAccount(AccountType.CURRENT, BigDecimal.ZERO, "Factory-2", customer);
+        require(factorySavings instanceof SavingsAccount && factoryCurrent instanceof CurrentAccount,
+                "Factory creates the requested account types");
+        require(factorySavings.getAccountHolder() == customer && factoryCurrent.getAccountHolder() == customer,
+                "Factory preserves the account holder");
+        checkAccount(factorySavings, 1000, 0);
+        checkAccount(factoryCurrent, 0, 0);
+        expectException(IllegalArgumentException.class,
+                () -> factory.createAccount(null, money(1500), "Factory-3", customer));
+        expectException(IllegalArgumentException.class,
+                () -> factory.createAccount(AccountType.CURRENT, BigDecimal.ZERO, null, customer));
+
+        BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1000), customer);
+        BankAccount current = bank.createAccount(AccountType.CURRENT, BigDecimal.ZERO, customer);
+        require(bank.searchAccount(savings.getAccountNumber()) == savings
+                        && bank.searchAccount(current.getAccountNumber()) == current,
+                "Bank registers the same objects it returns");
+        require(!savings.getAccountNumber().equals(current.getAccountNumber()), "Bank assigns distinct account numbers");
+
+        int accountCount = bank.getBankAccounts().size();
+        expectException(IllegalArgumentException.class,
+                () -> bank.createAccount(AccountType.SAVINGS, money(999), customer));
+        expectException(IllegalArgumentException.class,
+                () -> bank.createAccount(AccountType.CURRENT, money(-1), customer));
+        Customer unregistered = new Customer("Unregistered Customer", "unregistered@example.com", "01012345679");
+        expectException(IllegalArgumentException.class,
+                () -> bank.createAccount(AccountType.CURRENT, BigDecimal.ZERO, unregistered));
+        require(bank.getBankAccounts().size() == accountCount, "Rejected accounts are not registered");
+
+        System.out.println("Phase 04 passed: account factory, registration, and opening balance rules.");
     }
 
     private static void checkConcurrentWithdrawalsAndDeposits(ExecutorService workers) throws Exception {
