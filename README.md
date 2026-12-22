@@ -1,32 +1,25 @@
-# Banking Management System — Phase 03
+# Banking Management System — Phase 04
 
-**Multithreading & Concurrency**
+**SOLID, Design Patterns & Clean Code**
 
-This branch builds on the previous in-memory banking implementation. It protects account operations and registry access when multiple threads use the same bank or account.
+This branch refactors account creation in the in-memory banking system. A Simple Factory constructs the requested account, and the bank manages customer validation, account numbering, and registration.
 
-## What Changed in Phase 03
+## What Changed in Phase 04
 
-| Component | How it handles concurrency |
+| Component | Responsibility |
 | --- | --- |
-| `Bank` | Customer registration, account creation, registry lookups, and collection snapshots use the bank's lock. `AtomicLong` generates account numbers within each bank. |
-| `BankAccount` | Withdrawal eligibility, the debit, and the transaction entry share the account lock. Deposits, balance reads, and transaction snapshots also use that lock. |
-| `BankTransferService` | The source account's lock spans the eligibility check and debit, including calls from separate service instances. The source lock is released before depositing into the destination. |
-| `Main` | Runs checks for Phases 1–3. Concurrency checks submit tasks through `ExecutorService` and wait for their results with `Future.get()`. |
+| [`AccountFactory`](src/Models/AccountFactory.java) | Selects `SavingsAccount` or `CurrentAccount` and returns it as a `BankAccount`. |
+| [`Bank`](src/Models/Bank.java) | Looks up the registered customer, assigns an account number, delegates construction, and stores the resulting account. |
+| `SavingsAccount` and `CurrentAccount` | Enforce the account-specific rules for opening balances and withdrawals. |
 
-If two threads each try to withdraw 400 from savings with a balance of 1,500 and a minimum of 1,000, one withdrawal succeeds. The balance ends at 1,100 with one new withdrawal record.
-
-## Checks Included
-
-- **Phase 01.** Account types, deposits and withdrawals, minimum balance, overdraft, and transaction history.
-- **Phase 02.** Typed lookups, defensive list copies, valid transfers, insufficient funds, and rejection of foreign accounts.
-- **Phase 03.** Competing withdrawals, concurrent deposits and account creation, registry lookup during creation, and transfers through two service instances.
+The account type switch lives in the factory. `Bank` registers the returned account through one insertion path under its existing lock. A current account can open with a balance of zero, and a savings account still requires an opening balance of at least 1,000.
 
 ## Build and Run
 
-Use Git and JDK 8 or later. In IntelliJ IDEA, open the checkout and run `Main`.
+Use Git and JDK 8 or later. Open the checkout in your Java IDE and run `Main`.
 
 ```bash
-git clone --branch "Phase-03-Multithreading&Concurrency" https://github.com/yehyaadam/Banking-Management-System.git
+git clone --branch "Phase-04-SOLID,DesignPatterns&CleanCode" https://github.com/yehyaadam/Banking-Management-System.git
 cd Banking-Management-System
 ```
 
@@ -39,13 +32,10 @@ javac --release 8 -d out @sources
 java -cp out Main
 ```
 
-With a JDK 8 compiler, use `javac -d out @sources`.
-
-`Main` prints one pass message per phase. A failed check throws an exception.
+With a JDK 8 compiler, use `javac -d out @sources`. `Main` runs the Phase 01–03 regression checks for account rules, transfers, and concurrent operations against the refactored code.
 
 ## Future Improvements
 
-- **Phase 04 — SOLID, Design Patterns & Clean Code.** Apply SOLID principles and design patterns where they simplify the model.
 - **Phase 05 — Spring Core.** Introduce Spring-managed components and constructor injection.
 - **Phase 06 — Spring Boot & REST APIs.** Expose customer, account, and transfer operations through REST APIs.
 - **Phase 07 — JPA, Hibernate & SQL.** Persist customers, accounts, and transactions in a relational database.
@@ -53,4 +43,4 @@ With a JDK 8 compiler, use `javac -d out @sources`.
 - **Phase 09 — Unit & Integration Testing.** Add automated tests for business rules, REST APIs, and database operations.
 - **Phase 10 — Final Integration & Release.** Verify the complete flow from a fresh clone, document setup and usage, and publish a tagged release.
 
-[Phase 02 collections and exceptions](https://github.com/yehyaadam/Banking-Management-System/tree/Phase-02-Collections%2CGenerics%26Exceptions) · [Project roadmap](https://github.com/yehyaadam/Banking-Management-System#development-roadmap)
+[Phase 03 concurrency](https://github.com/yehyaadam/Banking-Management-System/tree/Phase-03-Multithreading%26Concurrency)

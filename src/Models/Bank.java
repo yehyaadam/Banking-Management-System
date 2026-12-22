@@ -8,6 +8,7 @@ public class Bank {
     private final LinkedHashMap<String, BankAccount> bankAccounts = new LinkedHashMap<>();
     private final LinkedHashMap<UUID, Customer> customers = new LinkedHashMap<>();
     private final AtomicLong accountNumCounter = new AtomicLong(1000);
+    private final AccountFactory accountFactory = new AccountFactory();
 
     public synchronized void addCustomer(Customer customer){
         if (customer == null) {
@@ -38,19 +39,9 @@ public class Bank {
                 throw new IllegalArgumentException("Customer does not exist");
             }
         }
-            switch(accountType){
-                case CURRENT:
-                    accountNumber  = generateUniqueAccountNumber();
-                    bankAccount = new CurrentAccount(balance, accountNumber, registeredCustomer);
-                     bankAccounts.put(accountNumber, bankAccount);
-                    break;
-
-                case SAVINGS:
-                    accountNumber = generateUniqueAccountNumber();
-                    bankAccount = new SavingsAccount(balance, accountNumber, registeredCustomer);
-                    bankAccounts.put(accountNumber, bankAccount);
-                    break;
-            }
+        accountNumber = generateUniqueAccountNumber();
+        bankAccount = accountFactory.createAccount(accountType, balance, accountNumber, registeredCustomer);
+        bankAccounts.put(accountNumber, bankAccount);
         return bankAccount;
     }
 
