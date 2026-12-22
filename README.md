@@ -1,154 +1,48 @@
-# Banking Management System
+# Banking Management System — Phase 02
 
-A Java-based Banking Management System developed through structured development phases, demonstrating Core Java, Object-Oriented Programming (OOP), software design principles, and backend development concepts.
+**Collections, Generics & Exceptions**
 
-The project follows an incremental development approach, with each phase maintained in a dedicated Git branch and versioned releases tracking new features, code improvements, and architectural evolution.
+This branch builds on the Phase 01 banking model. It adds typed customer and account lookups and gives callers a specific checked exception when a transfer exceeds the source account’s withdrawal limit.
 
-## Project Overview
+## What Changed in Phase 02
 
-The system simulates fundamental banking operations, including customer management, bank account creation, deposits, withdrawals, transaction tracking, and account-to-account transfers.
+| Change | Behavior |
+| --- | --- |
+| Typed maps | `Bank` uses `LinkedHashMap<UUID, Customer>` and `LinkedHashMap<String, BankAccount>` for lookups. Customer registration uses the customer’s own UUID. |
+| Defensive list copies | Customer and account getters return separate lists in insertion order. Adding or removing an entry from a returned list leaves the bank’s maps intact. |
+| Account membership | A transfer checks that both account objects are registered with the bank. Two different banks can issue the same account number. |
+| Checked exception | A valid request denied by the source account’s withdrawal rules throws `InsufficientFundsException`. Invalid requests throw `IllegalArgumentException`. |
 
-It is designed to apply software engineering concepts through practical implementation, focusing on clean code, encapsulation, maintainability, and separation of responsibilities.
+## Example Transfer
 
-## Current Features
+Transferring 200 from a savings account with 1,500 to a current account with 500 leaves balances of 1,300 and 700. The source records one withdrawal and the destination records one deposit. A transfer rejected during validation leaves both balances and histories unchanged.
 
-- Customer registration and management.
-- Savings and Current account creation.
-- Unique account number generation.
-- Deposit and withdrawal operations.
-- Account-specific withdrawal rules.
-- Transaction creation and tracking.
-- Account and customer search.
-- Account-to-account money transfers.
-- Input validation and business rule enforcement.
-- Defensive copying to protect internal collections.
+Start with [`Bank.java`](src/Models/Bank.java), [`BankTransferService.java`](src/Models/BankTransferService.java), and [`InsufficientFundsException.java`](src/Exceptions/InsufficientFundsException.java).
 
-## Phase 02 — Collections, Generics & Exceptions
+## Build and Run
 
-- The bank uses typed `LinkedHashMap` collections to look up customers by UUID and accounts by account number.
-- Customer and account getters return separate lists in insertion order.
-- Transfers verify that both account objects are registered with the same bank. Two banks can issue the same account number.
-- Invalid requests throw `IllegalArgumentException`. If the source account's withdrawal rules reject a valid amount, the service throws the checked `InsufficientFundsException`.
-- A successful transfer records one withdrawal and one deposit. Transfers rejected during validation leave balances and transaction histories unchanged.
+Use Git and JDK 8 or later. In IntelliJ IDEA, open the checkout and run `Main`.
 
-## Architecture & Class Responsibilities
+```bash
+git clone --branch "Phase-02-Collections,Generics&Exceptions" https://github.com/yehyaadam/Banking-Management-System.git
+cd Banking-Management-System
+```
 
-| Class | Responsibility |
-|---|---|
-| `Bank` | Manages registered customers, bank accounts, and account creation. |
-| `BankAccount` | Abstract base class containing shared account properties and operations. |
-| `SavingsAccount` | Implements savings account rules and minimum balance restrictions. |
-| `CurrentAccount` | Implements current account rules and overdraft limits. |
-| `Customer` | Represents a bank customer and manages customer information. |
-| `Transaction` | Represents an immutable financial transaction. |
-| `BankTransferService` | Handles account-to-account transfer operations. |
-| `AccountOperations` | Defines the contract for account operations. |
-| `InsufficientFundsException` | Reports when the source account's withdrawal rules reject a transfer. |
+In PowerShell, run the following with a JDK that supports Java 8 compilation.
 
-## Technical Concepts Applied
+```powershell
+New-Item -ItemType Directory -Path out -Force | Out-Null
+$sources = @(Get-ChildItem -Path src -Recurse -File -Filter '*.java' | ForEach-Object { $_.FullName })
+javac --release 8 -d out @sources
+java -cp out Main
+```
 
-### Object-Oriented Programming
+With a JDK 8 compiler, use `javac -d out @sources`.
 
-- Encapsulation and data hiding.
-- Inheritance and abstraction.
-- Runtime polymorphism.
-- Method overloading and overriding.
-- Interfaces and abstract classes.
-- Composition and object relationships.
-
-### Java Core
-
-- Constructors and initialization.
-- Enums.
-- `BigDecimal` for financial calculations.
-- `UUID` for unique identifiers.
-- `AtomicLong` for account number generation.
-- Java 8 functional interfaces and lambda expressions.
-
-### Software Design & Best Practices
-
-- Template Method design pattern.
-- Separation of responsibilities.
-- Constructor validation.
-- Immutable objects.
-- Defensive copying.
-- Dependency injection through constructors.
-- Input validation and exception handling.
-
-## Business Rules
-
-### Savings Account
-- Requires a minimum opening balance of 1,000.
-- Withdrawals must preserve the minimum required balance.
-
-### Current Account
-- Supports an overdraft limit of 2,000.
-- Withdrawals cannot exceed the available balance and overdraft limit.
-
-### Transactions
-- Every successful deposit and withdrawal creates a transaction record.
-- Each transaction has a unique identifier, type, amount, date, and associated account number.
-
-## Development Roadmap
-
-The project is organized into ten development phases:
-
-| Phase | Scope | Status |
-|---|---|---|
-| 01 | Java OOP & Core Foundations | Completed |
-| 02 | Collections, Generics & Exceptions | Implemented |
-| 03 | Multithreading & Concurrency | Planned |
-| 04 | SOLID Principles & Design Patterns | Planned |
-| 05 | Spring Core | Planned |
-| 06 | Spring Boot & REST APIs | Planned |
-| 07 | JPA, Hibernate & SQL | Planned |
-| 08 | Transactions & Database Management | Planned |
-| 09 | Unit & Integration Testing (JUnit & Mockito) | Planned |
-| 10 | Final Integration & Release | Planned |
-
-## Branching & Versioning Strategy
-
-Each development phase is maintained in a dedicated Git branch to track implementation progress and architectural changes independently.
-
-Version tags are used to identify completed milestones and stable project versions.
-
-Example:
-
-- `phase-01-oop-core` — Phase 1 implementation.
-- `Phase-02-Collections,Generics&Exceptions` — Phase 2 implementation.
-- `v1.0.0` — First completed project milestone.
-
-## Getting Started
-
-### Prerequisites
-
-- Java Development Kit (JDK 8 or later).
-- IntelliJ IDEA or another Java IDE.
-- Git.
-
-### Installation
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/yehyaadam/Banking-Management-System.git
-   ```
-
-2. Open the project in your preferred Java IDE.
-3. Checkout the required development branch.
-4. Build the project in your IDE.
+`Main` runs the `BigDecimal` demonstration and prints `1000.00`. Transfer behavior lives in `BankTransferService`.
 
 ## Future Improvements
 
-- **Phase 03 — Multithreading & Concurrency.** Implement thread-safe banking operations.
-- **Phase 04 — SOLID, Design Patterns & Clean Code.** Apply SOLID principles and additional design patterns where they simplify the code.
-- **Phase 05 — Spring Core.** Introduce Spring-managed components and constructor dependency injection.
-- **Phase 06 — Spring Boot & REST APIs.** Expose customer, account, and transfer operations through REST APIs.
-- **Phase 07 — JPA, Hibernate & SQL.** Persist customers, accounts, and transactions in a relational database.
-- **Phase 08 — Transactions & Database Management.** Make transfers atomic and verify that failures roll back both balance changes and transaction records.
-- **Phase 09 — Unit & Integration Testing.** Add automated tests for business rules, REST APIs, and database operations.
-- **Phase 10 — Final Integration & Release.** Verify the complete banking flow from a fresh clone, document setup and usage, and publish a tagged release.
+Phase 03 protects account and bank operations when threads read or update the same objects at the same time.
 
----
-
-**Project Focus:** Java Backend Development | Object-Oriented Programming | Software Design | Backend Engineering
+[Phase 01 foundations](https://github.com/yehyaadam/Banking-Management-System/tree/phase-01-oop-core) · [Continue to Phase 03](https://github.com/yehyaadam/Banking-Management-System/tree/Phase-03-Multithreading%26Concurrency) · [Project roadmap](https://github.com/yehyaadam/Banking-Management-System#development-roadmap)
