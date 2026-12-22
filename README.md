@@ -1,143 +1,51 @@
-# Banking Management System
+# Banking Management System — Phase 01
 
-A Java-based Banking Management System developed through structured development phases, demonstrating Core Java, Object-Oriented Programming (OOP), software design principles, and backend development concepts.
+**Java OOP & Core Foundations**
 
-The project follows an incremental development approach, with each phase maintained in a dedicated Git branch and versioned releases tracking new features, code improvements, and architectural evolution.
+This branch builds the in-memory banking model. Customers can open savings or current accounts, deposit and withdraw money, transfer funds, and review transaction history.
 
-## Project Overview
+## What This Branch Implements
 
-The system simulates fundamental banking operations, including customer management, bank account creation, deposits, withdrawals, transaction tracking, and account-to-account transfers.
+| Component | Responsibility |
+| --- | --- |
+| `Bank` | Registers customers, creates accounts, and assigns account numbers within the bank. |
+| `BankAccount` and `AccountOperations` | Define shared account state and the contract for deposits and withdrawals. |
+| `SavingsAccount` and `CurrentAccount` | Apply their own withdrawal rules through the same account API. |
+| `BankTransferService` | Coordinates a withdrawal from the source and a deposit into the destination. |
+| `Customer` and `Transaction` | Represent customer identity and individual financial records. |
 
-It is designed to apply software engineering concepts through practical implementation, focusing on clean code, encapsulation, maintainability, and separation of responsibilities.
-
-## Current Features
-
-- Customer registration and management.
-- Savings and Current account creation.
-- Unique account number generation.
-- Deposit and withdrawal operations.
-- Account-specific withdrawal rules.
-- Transaction creation and tracking.
-- Account and customer search.
-- Account-to-account money transfers.
-- Input validation and business rule enforcement.
-- Defensive copying to protect internal collections.
-
-## Architecture & Class Responsibilities
-
-| Class | Responsibility |
-|---|---|
-| `Bank` | Manages registered customers, bank accounts, and account creation. |
-| `BankAccount` | Abstract base class containing shared account properties and operations. |
-| `SavingsAccount` | Implements savings account rules and minimum balance restrictions. |
-| `CurrentAccount` | Implements current account rules and overdraft limits. |
-| `Customer` | Represents a bank customer and manages customer information. |
-| `Transaction` | Represents an immutable financial transaction. |
-| `BankTransferService` | Handles account-to-account transfer operations. |
-| `AccountOperations` | Defines the contract for account operations. |
-
-## Technical Concepts Applied
-
-### Object-Oriented Programming
-
-- Encapsulation and data hiding.
-- Inheritance and abstraction.
-- Runtime polymorphism.
-- Method overloading and overriding.
-- Interfaces and abstract classes.
-- Composition and object relationships.
-
-### Java Core
-
-- Constructors and initialization.
-- Enums.
-- `BigDecimal` for financial calculations.
-- `UUID` for unique identifiers.
-- `AtomicLong` for account number generation.
-- Java 8 functional interfaces and lambda expressions.
-
-### Software Design & Best Practices
-
-- Template Method design pattern.
-- Separation of responsibilities.
-- Constructor validation.
-- Immutable objects.
-- Defensive copying.
-- Dependency injection through constructors.
-- Input validation and exception handling.
+The domain model is in [`src/Models`](src/Models). It uses `UUID` for customer identity, `BigDecimal` for money, and defensive copies for collection getters.
 
 ## Business Rules
 
-### Savings Account
-- Requires a minimum opening balance of 1,000.
-- Withdrawals must preserve the minimum required balance.
+- Savings accounts require at least 1,000 at opening and after a withdrawal.
+- Current accounts support an overdraft of up to 2,000.
+- Each successful deposit or withdrawal creates a transaction record with an ID, type, amount, date, and account number.
 
-### Current Account
-- Supports an overdraft limit of 2,000.
-- Withdrawals cannot exceed the available balance and overdraft limit.
+## Build and Run
 
-### Transactions
-- Every successful deposit and withdrawal creates a transaction record.
-- Each transaction has a unique identifier, type, amount, date, and associated account number.
+Use Git and JDK 8 or later. In IntelliJ IDEA, open the checkout and run `Main`.
 
-## Development Roadmap
+```bash
+git clone --branch "phase-01-oop-core" https://github.com/yehyaadam/Banking-Management-System.git
+cd Banking-Management-System
+```
 
-The project is organized into ten development phases:
+In PowerShell, run the following with a JDK that supports Java 8 compilation.
 
-| Phase | Scope | Status |
-|---|---|---|
-| 01 | Java OOP & Core Foundations | Completed |
-| 02 | Collections, Generics & Exceptions | Planned |
-| 03 | Multithreading & Concurrency | Planned |
-| 04 | SOLID Principles & Design Patterns | Planned |
-| 05 | Spring Core | Planned |
-| 06 | Spring Boot & REST APIs | Planned |
-| 07 | JPA, Hibernate & SQL | Planned |
-| 08 | Transactions & Database Management | Planned |
-| 09 | Unit Testing (JUnit & Mockito) | Planned |
+```powershell
+New-Item -ItemType Directory -Path out -Force | Out-Null
+$sources = @(Get-ChildItem -Path src -Recurse -File -Filter '*.java' | ForEach-Object { $_.FullName })
+javac --release 8 -d out @sources
+java -cp out Main
+```
 
-## Branching & Versioning Strategy
+With a JDK 8 compiler, use `javac -d out @sources`.
 
-Each development phase is maintained in a dedicated Git branch to track implementation progress and architectural changes independently.
-
-Version tags are used to identify completed milestones and stable project versions.
-
-Example:
-
-- `phase-01-oop-core` — Phase 1 implementation.
-- `phase-02-collections` — Phase 2 implementation.
-- `v1.0.0` — First completed project milestone.
-
-## Getting Started
-
-### Prerequisites
-
-- Java Development Kit (JDK).
-- IntelliJ IDEA or another Java IDE.
-- Git.
-
-### Installation
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/yehyaadam/Banking-Management-System.git
-   ```
-
-2. Open the project in your preferred Java IDE.
-3. Checkout the required development branch.
-4. Build and run the project.
+`Main` demonstrates `BigDecimal` immutability and prints `1000.00`. The banking operations are implemented in the domain classes.
 
 ## Future Improvements
 
-- Introduce the Java Collections Framework where appropriate.
-- Improve exception handling with custom exceptions.
-- Implement thread-safe banking operations.
-- Apply SOLID principles and additional design patterns.
-- Introduce Spring Boot and RESTful APIs.
-- Integrate relational database persistence using JPA and Hibernate.
-- Add automated unit and integration testing.
+Phase 02 introduces typed maps for lookups, preserves insertion order in defensive lists, and adds a checked exception for transfers rejected by the source account’s withdrawal rules.
 
----
-
-**Project Focus:** Java Backend Development | Object-Oriented Programming | Software Design | Backend Engineering
+[Continue to Phase 02](https://github.com/yehyaadam/Banking-Management-System/tree/Phase-02-Collections%2CGenerics%26Exceptions) · [Project roadmap](https://github.com/yehyaadam/Banking-Management-System#development-roadmap)
