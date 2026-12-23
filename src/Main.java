@@ -1,4 +1,3 @@
-import Exceptions.InsufficientFundsException;
 import Models.AccountFactory;
 import Models.AccountType;
 import Models.Bank;
@@ -8,7 +7,13 @@ import Models.CurrentAccount;
 import Models.Customer;
 import Models.SavingsAccount;
 import Models.TransactionType;
-import org.springframework.context.support.ClassPathXmlApplicationContext;
+import banking.BankingConfiguration;
+import banking.exceptions.AccountNotFoundException;
+import banking.exceptions.InvalidTransferException;
+import banking.exceptions.CustomerNotFoundException;
+import banking.exceptions.InsufficientOpeningBalance;
+import banking.exceptions.InsufficientWithdrawalOperation;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -35,8 +40,8 @@ public class Main {
     private static void checkPhase01() throws Exception {
         Bank bank = new Bank();
         Customer customer = registerCustomer(bank);
-        BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1500), customer);
-        BankAccount current = bank.createAccount(AccountType.CURRENT, money(0), customer);
+        BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1500), customer.getCustomerID());
+        BankAccount current = bank.createAccount(AccountType.CURRENT, money(0), customer.getCustomerID());
 
         require(savings.getAccountHolder() == customer, "Account belongs to the registered customer");
         require(savings.getAccountType() == AccountType.SAVINGS, "Savings account type");
@@ -44,7 +49,7 @@ public class Main {
 
         savings.deposit(money(100));
         savings.withdrawal(money(400));
-        expectException(IllegalArgumentException.class, () -> savings.withdrawal(money(300)));
+        expectException(InsufficientWithdrawalOperation.class, () -> savings.withdrawal(money(300)));
         checkAccount(savings, 1200, 2);
         require(savings.getTransactions().get(0).getTransactionType() == TransactionType.DEPOSIT,
                 "Deposit is recorded first");
@@ -52,7 +57,7 @@ public class Main {
                 "Withdrawal is recorded second");
 
         current.withdrawal(money(2000));
-        expectException(IllegalArgumentException.class, () -> current.withdrawal(money(1)));
+        expectException(InsufficientWithdrawalOperation.class, () -> current.withdrawal(money(1)));
         checkAccount(current, -2000, 1);
         System.out.println("Phase 01 passed: account types, minimum balance, overdraft, and transaction history.");
     }
@@ -60,8 +65,8 @@ public class Main {
     private static void checkPhase02() throws Exception {
         Bank bank = new Bank();
         Customer customer = registerCustomer(bank);
-        BankAccount source = bank.createAccount(AccountType.SAVINGS, money(1500), customer);
-        BankAccount destination = bank.createAccount(AccountType.CURRENT, money(500), customer);
+        BankAccount source = bank.createAccount(AccountType.SAVINGS, money(1500), customer.getCustomerID());
+        BankAccount destination = bank.createAccount(AccountType.CURRENT, money(500), customer.getCustomerID());
         BankTransferService service = new BankTransferService(bank);
 
         expectException(IllegalArgumentException.class, () -> bank.addCustomer(customer));
@@ -73,14 +78,14 @@ public class Main {
         require(bank.getCustomers().size() == 1 && bank.getBankAccounts().size() == 2, "Defensive list copies");
 
         service.transfer(source, destination, money(200));
-        expectException(InsufficientFundsException.class, () -> service.transfer(source, destination, money(400)));
-        expectException(IllegalArgumentException.class, () -> service.transfer(source, source, money(1)));
+        expectException(InsufficientWithdrawalOperation.class, () -> service.transfer(source, destination, money(400)));
+        expectException(InvalidTransferException.class, () -> service.transfer(source, source, money(1)));
 
         Bank foreignBank = new Bank();
         Customer foreignCustomer = registerCustomer(foreignBank);
-        BankAccount foreign = foreignBank.createAccount(AccountType.SAVINGS, money(1500), foreignCustomer);
+        BankAccount foreign = foreignBank.createAccount(AccountType.SAVINGS, money(1500), foreignCustomer.getCustomerID());
         require(foreign.getAccountNumber().equals(source.getAccountNumber()), "Cross-bank account number match");
-        expectException(IllegalArgumentException.class, () -> service.transfer(foreign, destination, money(1)));
+        expectException(AccountNotFoundException.class, () -> service.transfer(foreign, destination, money(1)));
 
         checkAccount(source, 1300, 1);
         checkAccount(destination, 700, 1);
@@ -119,34 +124,34 @@ public class Main {
         expectException(IllegalArgumentException.class,
                 () -> factory.createAccount(AccountType.CURRENT, BigDecimal.ZERO, null, customer));
 
-        BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1000), customer);
-        BankAccount current = bank.createAccount(AccountType.CURRENT, BigDecimal.ZERO, customer);
+        BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1000), customer.getCustomerID());
+        BankAccount current = bank.createAccount(AccountType.CURRENT, BigDecimal.ZERO, customer.getCustomerID());
         require(bank.searchAccount(savings.getAccountNumber()) == savings
                         && bank.searchAccount(current.getAccountNumber()) == current,
                 "Bank registers the same objects it returns");
         require(!savings.getAccountNumber().equals(current.getAccountNumber()), "Bank assigns distinct account numbers");
 
         int accountCount = bank.getBankAccounts().size();
+        expectException(InsufficientOpeningBalance.class,
+                () -> bank.createAccount(AccountType.SAVINGS, money(999), customer.getCustomerID()));
         expectException(IllegalArgumentException.class,
-                () -> bank.createAccount(AccountType.SAVINGS, money(999), customer));
-        expectException(IllegalArgumentException.class,
-                () -> bank.createAccount(AccountType.CURRENT, money(-1), customer));
+                () -> bank.createAccount(AccountType.CURRENT, money(-1), customer.getCustomerID()));
         Customer unregistered = new Customer("Unregistered Customer", "unregistered@example.com", "01012345679");
-        expectException(IllegalArgumentException.class,
-                () -> bank.createAccount(AccountType.CURRENT, BigDecimal.ZERO, unregistered));
+        expectException(CustomerNotFoundException.class,
+                () -> bank.createAccount(AccountType.CURRENT, BigDecimal.ZERO, unregistered.getCustomerID()));
         require(bank.getBankAccounts().size() == accountCount, "Rejected accounts are not registered");
 
         System.out.println("Phase 04 passed: account factory, registration, and opening balance rules.");
     }
 
-    private static void checkPhase05() throws InsufficientFundsException {
-        try (ClassPathXmlApplicationContext context =
-                     new ClassPathXmlApplicationContext("applicationContext.xml")) {
+    private static void checkPhase05() {
+        try (AnnotationConfigApplicationContext context =
+                     new AnnotationConfigApplicationContext(BankingConfiguration.class)) {
             Bank bank = context.getBean(Bank.class);
             BankTransferService service = context.getBean(BankTransferService.class);
             Customer customer = registerCustomer(bank);
-            BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1500), customer);
-            BankAccount current = bank.createAccount(AccountType.CURRENT, money(500), customer);
+            BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1500), customer.getCustomerID());
+            BankAccount current = bank.createAccount(AccountType.CURRENT, money(500), customer.getCustomerID());
 
             service.transfer(savings, current, money(200));
 
@@ -158,19 +163,19 @@ public class Main {
                     "Spring transfer records a destination deposit");
         }
 
-        System.out.println("Phase 05 passed: Spring XML wiring, transfer balances, and transaction history.");
+        System.out.println("Phase 05 passed: Spring Java configuration, transfer balances, and transaction history.");
     }
 
     private static void checkConcurrentWithdrawalsAndDeposits(ExecutorService workers) throws Exception {
         Bank bank = new Bank();
         Customer customer = registerCustomer(bank);
-        BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1500), customer);
+        BankAccount savings = bank.createAccount(AccountType.SAVINGS, money(1500), customer.getCustomerID());
         List<Boolean> withdrawals = runTogether(workers, Arrays.asList(
                 () -> tryWithdrawal(savings), () -> tryWithdrawal(savings)));
         require(!withdrawals.get(0).equals(withdrawals.get(1)), "Exactly one concurrent withdrawal succeeds");
         checkAccount(savings, 1100, 1);
 
-        BankAccount current = bank.createAccount(AccountType.CURRENT, money(1500), customer);
+        BankAccount current = bank.createAccount(AccountType.CURRENT, money(1500), customer.getCustomerID());
         List<Callable<Void>> deposits = Arrays.asList(
                 Executors.callable(() -> current.deposit(money(100)), null),
                 Executors.callable(() -> current.deposit(money(200)), null));
@@ -183,13 +188,13 @@ public class Main {
         Customer customer = registerCustomer(bank);
         Runnable createAccounts = () -> {
             for (int index = 0; index < 5; index++) {
-                bank.createAccount(AccountType.CURRENT, money(0), customer);
+                bank.createAccount(AccountType.CURRENT, money(0), customer.getCustomerID());
             }
         };
         Runnable readAccounts = () -> {
             int previousSize = 0;
             for (int index = 0; index < 200; index++) {
-                int size = bank.searchBankAccountsWithCustomer(customer).size();
+                int size = bank.searchBankAccountsWithCustomer(customer.getCustomerID()).size();
                 require(size >= previousSize && size <= 10, "Consistent account snapshots during creation");
                 previousSize = size;
             }
@@ -200,7 +205,7 @@ public class Main {
                 Executors.callable(readAccounts, null));
         runTogether(workers, tasks);
 
-        List<BankAccount> accounts = bank.searchBankAccountsWithCustomer(customer);
+        List<BankAccount> accounts = bank.searchBankAccountsWithCustomer(customer.getCustomerID());
         Set<String> accountNumbers = new HashSet<>();
         for (BankAccount account : accounts) {
             accountNumbers.add(account.getAccountNumber());
@@ -211,8 +216,8 @@ public class Main {
     private static void checkConcurrentTransfers(ExecutorService workers) throws Exception {
         Bank bank = new Bank();
         Customer customer = registerCustomer(bank);
-        BankAccount source = bank.createAccount(AccountType.SAVINGS, money(1500), customer);
-        BankAccount destination = bank.createAccount(AccountType.CURRENT, money(500), customer);
+        BankAccount source = bank.createAccount(AccountType.SAVINGS, money(1500), customer.getCustomerID());
+        BankAccount destination = bank.createAccount(AccountType.CURRENT, money(500), customer.getCustomerID());
 
         BankTransferService firstService = new BankTransferService(bank);
         BankTransferService secondService = new BankTransferService(bank);
@@ -229,7 +234,7 @@ public class Main {
         try {
             account.withdrawal(money(400));
             return true;
-        } catch (IllegalArgumentException rejected) {
+        } catch (InsufficientWithdrawalOperation rejected) {
             return false;
         }
     }
@@ -238,7 +243,7 @@ public class Main {
         try {
             service.transfer(source, destination, money(400));
             return true;
-        } catch (InsufficientFundsException rejected) {
+        } catch (InsufficientWithdrawalOperation rejected) {
             return false;
         }
     }

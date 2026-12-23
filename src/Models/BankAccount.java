@@ -1,5 +1,8 @@
 package Models;
 
+import banking.exceptions.InsufficientOpeningBalance;
+import banking.exceptions.InsufficientWithdrawalOperation;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -45,7 +48,7 @@ public abstract class BankAccount implements AccountOperations{
             throw new IllegalArgumentException("Cannot Withdraw Negative, Zero or NULL Amount");
         }
         else if (!canWithdraw(amount)) {
-            throw new IllegalArgumentException("Cannot Withdraw Based on Account Rules");
+            throw new InsufficientWithdrawalOperation("Cannot Withdraw Based on Account Rules");
         }
         else
         {

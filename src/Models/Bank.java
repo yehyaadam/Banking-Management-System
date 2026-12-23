@@ -1,5 +1,7 @@
 package Models;
 
+import banking.exceptions.CustomerNotFoundException;
+
 import java.math.BigDecimal;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
@@ -22,21 +24,17 @@ public class Bank {
         customers.put(customer.getCustomerID(), customer);
     }
 
-    public synchronized BankAccount createAccount(AccountType accountType, BigDecimal balance, Customer accountHolder){
+    public synchronized BankAccount createAccount(AccountType accountType, BigDecimal balance, UUID customerId){
         BankAccount bankAccount = null;
         Customer registeredCustomer = null;
         String accountNumber = null;
-        if(accountHolder == null){
-            throw new IllegalArgumentException("Account holder cannot be null");
-        }
-        else if(accountType == null) {
+        if(accountType == null) {
             throw new IllegalArgumentException("Account type cannot be null");
         }
         else {
-            registeredCustomer = customers.get(accountHolder.getCustomerID());
-
+            registeredCustomer = customers.get(customerId);
             if(registeredCustomer == null) {
-                throw new IllegalArgumentException("Customer does not exist");
+                throw new CustomerNotFoundException("Customer with ID " + customerId + " does not exist");
             }
         }
         accountNumber = generateUniqueAccountNumber();
@@ -57,17 +55,19 @@ public class Bank {
             throw new IllegalArgumentException("Customer ID cannot be null");
         }
        else if(!customers.containsKey(customerID)){
-            throw new IllegalArgumentException("Customer does not exist");
+            throw new CustomerNotFoundException("Customer with ID " + customerID + " does not exist");
         }
            return customers.get(customerID);
     }
 
 
 
-    public synchronized ArrayList<BankAccount> searchBankAccountsWithCustomer(Customer customer){
+    public synchronized ArrayList<BankAccount> searchBankAccountsWithCustomer(UUID customerId){
+        Customer customer = searchCustomer(customerId);
         if(customer == null){
-           throw new IllegalArgumentException("Customer cannot be null");
+            throw new CustomerNotFoundException("Customer with ID " + customerId + " does not exist");
         }
+
         ArrayList<BankAccount> customerAccounts = new ArrayList<>();
         for(BankAccount bankAccount : bankAccounts.values()){
             if(bankAccount.getAccountHolder().equals(customer)){

@@ -1,0 +1,3051 @@
+{
+  "info": {
+    "_postman_id": "6431a79f-7d89-4b74-9be0-6a55b75e3fe6",
+    "name": "Banking Management System - Phase 06",
+    "description": "Run the full collection in order. Fresh customers and accounts are created each run. The Concurrent requests folder also runs independently. concurrentRequests controls concurrent deposits and opposite-direction transfer pairs. Scenarios verify final balances and transaction histories.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "concurrentRequests",
+      "value": "10",
+      "type": "string"
+    },
+    {
+      "key": "missingCustomerId",
+      "value": "00000000-0000-0000-0000-000000000001",
+      "type": "string"
+    },
+    {
+      "key": "missingAccountNumber",
+      "value": "Account-does-not-exist",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Server handles the request\", function () {",
+          "            pm.expect(pm.response.code).to.be.below(500);",
+          "        });",
+          "        if (pm.response.code >= 400) {",
+          "            pm.test(\"Consistent readable error response\", function () {",
+          "                const error = pm.response.json();",
+          "                pm.expect(error).to.have.all.keys(\"code\", \"message\", \"timestamp\");",
+          "                pm.expect(error.code).to.be.a(\"string\").and.not.empty;",
+          "                pm.expect(error.message).to.be.a(\"string\").and.not.empty;",
+          "                pm.expect(error.timestamp).to.match(/^\\d{2}\\/\\d{2}\\/\\d{4} \\d{2}:\\d{2}:\\d{2}$/);",
+          "                pm.expect(error.message).not.to.match(/org\\.springframework|java\\.lang|rejected value|default message|Field error/);",
+          "            });",
+          "        } else if (pm.response.code === 204) {",
+          "            pm.test(\"No Content response is empty\", function () {",
+          "                pm.expect(pm.response.text()).to.equal(\"\");",
+          "            });",
+          "        } else {",
+          "            pm.test(\"Response is JSON\", function () {",
+          "                pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");",
+          "            });",
+          "        }"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Customers and accounts",
+      "description": "Run first. Creates variables for the banking workflow.",
+      "item": [
+        {
+          "name": "Create customer A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Create customer A\",\n  \"email\": \"phase6.{{$guid}}@example.com\",\n  \"phone\": \"01012345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const idKey = \"customerId\";",
+                  "const customer = pm.response.json();",
+                  "        pm.collectionVariables.set(idKey, customer.customerID);",
+                  "        pm.test(\"Customer response and Location\", function () {",
+                  "            pm.expect(customer).to.have.all.keys(\"customerID\", \"fullName\", \"email\", \"phone\");",
+                  "            pm.expect(customer.customerID).to.match(/^[0-9a-f-]{36}$/i);",
+                  "            pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/v1/customers/\" + customer.customerID);",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create customer B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Create customer B\",\n  \"email\": \"phase6.{{$guid}}@example.com\",\n  \"phone\": \"01012345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const idKey = \"otherCustomerId\";",
+                  "const customer = pm.response.json();",
+                  "        pm.collectionVariables.set(idKey, customer.customerID);",
+                  "        pm.test(\"Customer response and Location\", function () {",
+                  "            pm.expect(customer).to.have.all.keys(\"customerID\", \"fullName\", \"email\", \"phone\");",
+                  "            pm.expect(customer.customerID).to.match(/^[0-9a-f-]{36}$/i);",
+                  "            pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/v1/customers/\" + customer.customerID);",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read customer A",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/customers/{{customerId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "pm.test(\"Read the registered customer\", function () {",
+                  "            pm.expect(pm.response.json().customerID).to.equal(pm.collectionVariables.get(\"customerId\"));",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer without accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/customers/{{otherCustomerId}}/accounts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "pm.test(\"Empty named account list\", function () {",
+                  "            pm.expect(pm.response.json()).to.deep.equal({ registeredAccounts: [] });",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Savings source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"accountType\": \"SAVINGS\",\n  \"openingBalance\": 1500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const ownerKey = \"customerId\";",
+                  "const numberKey = \"sourceAccountNumber\";",
+                  "const accountType = \"SAVINGS\";",
+                  "const openingBalance = 1500;",
+                  "const account = pm.response.json();",
+                  "        pm.collectionVariables.set(numberKey, account.accountNumber);",
+                  "        pm.collectionVariables.set(numberKey + \"Location\", pm.response.headers.get(\"Location\"));",
+                  "        pm.test(\"Account response and Location\", function () {",
+                  "            pm.expect(account).to.have.all.keys(\"accountNumber\", \"customerId\", \"accountType\", \"balance\");",
+                  "            pm.expect(account.customerId).to.equal(pm.collectionVariables.get(ownerKey));",
+                  "            pm.expect(account.accountType).to.equal(accountType);",
+                  "            pm.expect(account.balance).to.equal(openingBalance);",
+                  "            pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/v1/accounts/\" + account.accountNumber);",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Current destination",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{otherCustomerId}}\",\n  \"accountType\": \"CURRENT\",\n  \"openingBalance\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const ownerKey = \"otherCustomerId\";",
+                  "const numberKey = \"destinationAccountNumber\";",
+                  "const accountType = \"CURRENT\";",
+                  "const openingBalance = 0;",
+                  "const account = pm.response.json();",
+                  "        pm.collectionVariables.set(numberKey, account.accountNumber);",
+                  "        pm.collectionVariables.set(numberKey + \"Location\", pm.response.headers.get(\"Location\"));",
+                  "        pm.test(\"Account response and Location\", function () {",
+                  "            pm.expect(account).to.have.all.keys(\"accountNumber\", \"customerId\", \"accountType\", \"balance\");",
+                  "            pm.expect(account.customerId).to.equal(pm.collectionVariables.get(ownerKey));",
+                  "            pm.expect(account.accountType).to.equal(accountType);",
+                  "            pm.expect(account.balance).to.equal(openingBalance);",
+                  "            pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/v1/accounts/\" + account.accountNumber);",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Savings at the minimum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"accountType\": \"SAVINGS\",\n  \"openingBalance\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const ownerKey = \"customerId\";",
+                  "const numberKey = \"minimumAccountNumber\";",
+                  "const accountType = \"SAVINGS\";",
+                  "const openingBalance = 1000;",
+                  "const account = pm.response.json();",
+                  "        pm.collectionVariables.set(numberKey, account.accountNumber);",
+                  "        pm.collectionVariables.set(numberKey + \"Location\", pm.response.headers.get(\"Location\"));",
+                  "        pm.test(\"Account response and Location\", function () {",
+                  "            pm.expect(account).to.have.all.keys(\"accountNumber\", \"customerId\", \"accountType\", \"balance\");",
+                  "            pm.expect(account.customerId).to.equal(pm.collectionVariables.get(ownerKey));",
+                  "            pm.expect(account.accountType).to.equal(accountType);",
+                  "            pm.expect(account.balance).to.equal(openingBalance);",
+                  "            pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/v1/accounts/\" + account.accountNumber);",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Current for overdraft checks",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"accountType\": \"CURRENT\",\n  \"openingBalance\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const ownerKey = \"customerId\";",
+                  "const numberKey = \"overdraftAccountNumber\";",
+                  "const accountType = \"CURRENT\";",
+                  "const openingBalance = 0;",
+                  "const account = pm.response.json();",
+                  "        pm.collectionVariables.set(numberKey, account.accountNumber);",
+                  "        pm.collectionVariables.set(numberKey + \"Location\", pm.response.headers.get(\"Location\"));",
+                  "        pm.test(\"Account response and Location\", function () {",
+                  "            pm.expect(account).to.have.all.keys(\"accountNumber\", \"customerId\", \"accountType\", \"balance\");",
+                  "            pm.expect(account.customerId).to.equal(pm.collectionVariables.get(ownerKey));",
+                  "            pm.expect(account.accountType).to.equal(accountType);",
+                  "            pm.expect(account.balance).to.equal(openingBalance);",
+                  "            pm.expect(pm.response.headers.get(\"Location\")).to.include(\"/api/v1/accounts/\" + account.accountNumber);",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Follow the Savings Location header",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{sourceAccountNumberLocation}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "pm.test(\"Location resolves to the created account\", function () {",
+                  "            pm.expect(pm.response.json().accountNumber).to.equal(pm.collectionVariables.get(\"sourceAccountNumber\"));",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer account filtering and DTOs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/customers/{{customerId}}/accounts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const accounts = pm.response.json().registeredAccounts;",
+                  "        pm.test(\"Only customer A accounts are returned\", function () {",
+                  "            pm.expect(accounts).to.have.lengthOf(3);",
+                  "            accounts.forEach(function (account) {",
+                  "                pm.expect(account).to.have.all.keys(\"accountNumber\", \"customerId\", \"accountType\", \"balance\");",
+                  "                pm.expect(account.customerId).to.equal(pm.collectionVariables.get(\"customerId\"));",
+                  "            });",
+                  "            pm.expect(accounts.map(account => account.accountNumber)).not.to.include(pm.collectionVariables.get(\"destinationAccountNumber\"));",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New Savings has empty history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/transactions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const numberKey = \"sourceAccountNumber\";",
+                  "const expectedTypes = [];",
+                  "const expectedAmounts = [];",
+                  "const transactions = pm.response.json().accountTransactions;",
+                  "            pm.test(\"Transaction count, order, amounts and response fields\", function () {",
+                  "                pm.expect(transactions).to.be.an(\"array\");",
+                  "                pm.expect(transactions.map(transaction => transaction.type)).to.deep.equal(expectedTypes);",
+                  "                pm.expect(transactions.map(transaction => transaction.amount)).to.deep.equal(expectedAmounts);",
+                  "                pm.expect(new Set(transactions.map(transaction => transaction.transactionId)).size).to.equal(transactions.length);",
+                  "                transactions.forEach(function (transaction) {",
+                  "                    pm.expect(transaction).to.have.all.keys(\"transactionId\", \"type\", \"amount\", \"date\", \"accountNumber\");",
+                  "                    pm.expect(transaction.accountNumber).to.equal(pm.collectionVariables.get(numberKey));",
+                  "                    pm.expect(transaction.transactionId).to.match(/^[0-9a-f-]{36}$/i);",
+                  "                    pm.expect(transaction.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "                });",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing customer email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Invalid customer\",\n  \"phone\": \"01012345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject malformed customer email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Invalid customer\",\n  \"email\": \"bad-email\",\n  \"phone\": \"01012345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject Savings below the minimum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"accountType\": \"SAVINGS\",\n  \"openingBalance\": 999.99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"INSUFFICIENT_OPENING_BALANCE\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject negative opening balance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"accountType\": \"CURRENT\",\n  \"openingBalance\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing account type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"openingBalance\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject unsupported account type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"accountType\": \"INVALID\",\n  \"openingBalance\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing opening balance",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{customerId}}\",\n  \"accountType\": \"CURRENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject unregistered account owner",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"{{missingCustomerId}}\",\n  \"accountType\": \"CURRENT\",\n  \"openingBalance\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 404;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"CUSTOMER_NOT_FOUND\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown customer accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/customers/{{missingCustomerId}}/accounts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 404;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"CUSTOMER_NOT_FOUND\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed UUID in a path",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/customers/not-a-uuid"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Banking workflow",
+      "description": "Run after Customers and accounts. Tests money operations, history, and rejected requests.",
+      "item": [
+        {
+          "name": "Deposit 100 into Savings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/deposits",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 204;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Balance after deposit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedBalance = 1600;",
+                  "pm.test(\"Expected account balance\", function () {",
+                  "                pm.expect(pm.response.json().balance).to.be.closeTo(expectedBalance, 0.000001);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Withdraw 100 from Savings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 204;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Balance after withdrawal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedBalance = 1500;",
+                  "pm.test(\"Expected account balance\", function () {",
+                  "                pm.expect(pm.response.json().balance).to.be.closeTo(expectedBalance, 0.000001);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Transfer 400 between two customers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{destinationAccountNumber}}\",\n  \"amount\": 400\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 204;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Source after transfer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedBalance = 1100;",
+                  "pm.test(\"Expected account balance\", function () {",
+                  "                pm.expect(pm.response.json().balance).to.be.closeTo(expectedBalance, 0.000001);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Destination after transfer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{destinationAccountNumber}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedBalance = 400;",
+                  "pm.test(\"Expected account balance\", function () {",
+                  "                pm.expect(pm.response.json().balance).to.be.closeTo(expectedBalance, 0.000001);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Source transaction order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/transactions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const numberKey = \"sourceAccountNumber\";",
+                  "const expectedTypes = [\"DEPOSIT\",\"WITHDRAWAL\",\"WITHDRAWAL\"];",
+                  "const expectedAmounts = [100,100,400];",
+                  "const transactions = pm.response.json().accountTransactions;",
+                  "            pm.test(\"Transaction count, order, amounts and response fields\", function () {",
+                  "                pm.expect(transactions).to.be.an(\"array\");",
+                  "                pm.expect(transactions.map(transaction => transaction.type)).to.deep.equal(expectedTypes);",
+                  "                pm.expect(transactions.map(transaction => transaction.amount)).to.deep.equal(expectedAmounts);",
+                  "                pm.expect(new Set(transactions.map(transaction => transaction.transactionId)).size).to.equal(transactions.length);",
+                  "                transactions.forEach(function (transaction) {",
+                  "                    pm.expect(transaction).to.have.all.keys(\"transactionId\", \"type\", \"amount\", \"date\", \"accountNumber\");",
+                  "                    pm.expect(transaction.accountNumber).to.equal(pm.collectionVariables.get(numberKey));",
+                  "                    pm.expect(transaction.transactionId).to.match(/^[0-9a-f-]{36}$/i);",
+                  "                    pm.expect(transaction.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "                });",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Destination transfer deposit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{destinationAccountNumber}}/transactions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const numberKey = \"destinationAccountNumber\";",
+                  "const expectedTypes = [\"DEPOSIT\"];",
+                  "const expectedAmounts = [400];",
+                  "const transactions = pm.response.json().accountTransactions;",
+                  "            pm.test(\"Transaction count, order, amounts and response fields\", function () {",
+                  "                pm.expect(transactions).to.be.an(\"array\");",
+                  "                pm.expect(transactions.map(transaction => transaction.type)).to.deep.equal(expectedTypes);",
+                  "                pm.expect(transactions.map(transaction => transaction.amount)).to.deep.equal(expectedAmounts);",
+                  "                pm.expect(new Set(transactions.map(transaction => transaction.transactionId)).size).to.equal(transactions.length);",
+                  "                transactions.forEach(function (transaction) {",
+                  "                    pm.expect(transaction).to.have.all.keys(\"transactionId\", \"type\", \"amount\", \"date\", \"accountNumber\");",
+                  "                    pm.expect(transaction.accountNumber).to.equal(pm.collectionVariables.get(numberKey));",
+                  "                    pm.expect(transaction.transactionId).to.match(/^[0-9a-f-]{36}$/i);",
+                  "                    pm.expect(transaction.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "                });",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject withdrawal below Savings minimum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 409;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"INSUFFICIENT_FUNDS_FOR_WITHDRAWAL\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject transfer below Savings minimum",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{destinationAccountNumber}}\",\n  \"amount\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 409;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"INSUFFICIENT_FUNDS_FOR_WITHDRAWAL\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Withdraw to the Current overdraft boundary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{overdraftAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 204;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject withdrawal past the overdraft boundary",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{overdraftAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0.01\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 409;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"INSUFFICIENT_FUNDS_FOR_WITHDRAWAL\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current remains at the overdraft boundary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{overdraftAccountNumber}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedBalance = -2000;",
+                  "pm.test(\"Expected account balance\", function () {",
+                  "                pm.expect(pm.response.json().balance).to.be.closeTo(expectedBalance, 0.000001);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected overdraft creates no extra transaction",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{overdraftAccountNumber}}/transactions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const numberKey = \"overdraftAccountNumber\";",
+                  "const expectedTypes = [\"WITHDRAWAL\"];",
+                  "const expectedAmounts = [2000];",
+                  "const transactions = pm.response.json().accountTransactions;",
+                  "            pm.test(\"Transaction count, order, amounts and response fields\", function () {",
+                  "                pm.expect(transactions).to.be.an(\"array\");",
+                  "                pm.expect(transactions.map(transaction => transaction.type)).to.deep.equal(expectedTypes);",
+                  "                pm.expect(transactions.map(transaction => transaction.amount)).to.deep.equal(expectedAmounts);",
+                  "                pm.expect(new Set(transactions.map(transaction => transaction.transactionId)).size).to.equal(transactions.length);",
+                  "                transactions.forEach(function (transaction) {",
+                  "                    pm.expect(transaction).to.have.all.keys(\"transactionId\", \"type\", \"amount\", \"date\", \"accountNumber\");",
+                  "                    pm.expect(transaction.accountNumber).to.equal(pm.collectionVariables.get(numberKey));",
+                  "                    pm.expect(transaction.transactionId).to.match(/^[0-9a-f-]{36}$/i);",
+                  "                    pm.expect(transaction.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "                });",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject transfer to the same account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"amount\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"INVALID_TRANSFER\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject same account with surrounding spaces",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \" {{sourceAccountNumber}} \",\n  \"destinationAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"amount\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"INVALID_TRANSFER\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject unknown transfer source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{missingAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{destinationAccountNumber}}\",\n  \"amount\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 404;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"ACCOUNT_NOT_FOUND\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject unknown transfer destination",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{missingAccountNumber}}\",\n  \"amount\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 404;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"ACCOUNT_NOT_FOUND\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject zero amount for deposits",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/deposits",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject negative amount for deposits",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/deposits",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject null amount for deposits",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/deposits",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing amount for deposits",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/deposits",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject non-numeric amount for deposits",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/deposits",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"invalid\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject malformed JSON for deposits",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/deposits",
+            "body": {
+              "mode": "raw",
+              "raw": "{",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing body for deposits",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/deposits"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject zero amount for withdrawals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject negative amount for withdrawals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject null amount for withdrawals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing amount for withdrawals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject non-numeric amount for withdrawals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"invalid\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject malformed JSON for withdrawals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing body for withdrawals",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/withdrawals"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject zero amount for transfers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{destinationAccountNumber}}\",\n  \"amount\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject negative amount for transfers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{destinationAccountNumber}}\",\n  \"amount\": -1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject null amount for transfers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{destinationAccountNumber}}\",\n  \"amount\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing amount for transfers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{destinationAccountNumber}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject non-numeric amount for transfers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"{{sourceAccountNumber}}\",\n  \"destinationAccountNumber\": \"{{destinationAccountNumber}}\",\n  \"amount\": \"invalid\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject malformed JSON for transfers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject missing body for transfers",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/transfers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject blank transfer account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/transfers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \" \",\n  \"destinationAccountNumber\": \"{{destinationAccountNumber}}\",\n  \"amount\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 400;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"VALIDATION_ERROR\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown deposit account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{missingAccountNumber}}/deposits",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 404;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"ACCOUNT_NOT_FOUND\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown withdrawal account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/accounts/{{missingAccountNumber}}/withdrawals",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 404;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"ACCOUNT_NOT_FOUND\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown transaction history account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{missingAccountNumber}}/transactions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 404;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedCode = \"ACCOUNT_NOT_FOUND\";",
+                  "pm.test(\"Expected error code\", function () {",
+                  "                pm.expect(pm.response.json().code).to.equal(expectedCode);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected operations preserve source balance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedBalance = 1100;",
+                  "pm.test(\"Expected account balance\", function () {",
+                  "                pm.expect(pm.response.json().balance).to.be.closeTo(expectedBalance, 0.000001);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected operations preserve destination balance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{destinationAccountNumber}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const expectedBalance = 400;",
+                  "pm.test(\"Expected account balance\", function () {",
+                  "                pm.expect(pm.response.json().balance).to.be.closeTo(expectedBalance, 0.000001);",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected operations preserve source history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{sourceAccountNumber}}/transactions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const numberKey = \"sourceAccountNumber\";",
+                  "const expectedTypes = [\"DEPOSIT\",\"WITHDRAWAL\",\"WITHDRAWAL\"];",
+                  "const expectedAmounts = [100,100,400];",
+                  "const transactions = pm.response.json().accountTransactions;",
+                  "            pm.test(\"Transaction count, order, amounts and response fields\", function () {",
+                  "                pm.expect(transactions).to.be.an(\"array\");",
+                  "                pm.expect(transactions.map(transaction => transaction.type)).to.deep.equal(expectedTypes);",
+                  "                pm.expect(transactions.map(transaction => transaction.amount)).to.deep.equal(expectedAmounts);",
+                  "                pm.expect(new Set(transactions.map(transaction => transaction.transactionId)).size).to.equal(transactions.length);",
+                  "                transactions.forEach(function (transaction) {",
+                  "                    pm.expect(transaction).to.have.all.keys(\"transactionId\", \"type\", \"amount\", \"date\", \"accountNumber\");",
+                  "                    pm.expect(transaction.accountNumber).to.equal(pm.collectionVariables.get(numberKey));",
+                  "                    pm.expect(transaction.transactionId).to.match(/^[0-9a-f-]{36}$/i);",
+                  "                    pm.expect(transaction.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "                });",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rejected operations preserve destination history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/accounts/{{destinationAccountNumber}}/transactions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 200;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const numberKey = \"destinationAccountNumber\";",
+                  "const expectedTypes = [\"DEPOSIT\"];",
+                  "const expectedAmounts = [400];",
+                  "const transactions = pm.response.json().accountTransactions;",
+                  "            pm.test(\"Transaction count, order, amounts and response fields\", function () {",
+                  "                pm.expect(transactions).to.be.an(\"array\");",
+                  "                pm.expect(transactions.map(transaction => transaction.type)).to.deep.equal(expectedTypes);",
+                  "                pm.expect(transactions.map(transaction => transaction.amount)).to.deep.equal(expectedAmounts);",
+                  "                pm.expect(new Set(transactions.map(transaction => transaction.transactionId)).size).to.equal(transactions.length);",
+                  "                transactions.forEach(function (transaction) {",
+                  "                    pm.expect(transaction).to.have.all.keys(\"transactionId\", \"type\", \"amount\", \"date\", \"accountNumber\");",
+                  "                    pm.expect(transaction.accountNumber).to.equal(pm.collectionVariables.get(numberKey));",
+                  "                    pm.expect(transaction.transactionId).to.match(/^[0-9a-f-]{36}$/i);",
+                  "                    pm.expect(transaction.date).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);",
+                  "                });",
+                  "            });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Concurrent requests",
+      "description": "Self-contained concurrent HTTP scenarios. Run independently or as part of the full collection.",
+      "item": [
+        {
+          "name": "Concurrent deposits",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Concurrent deposits\",\n  \"email\": \"concurrent.{{$guid}}@example.com\",\n  \"phone\": \"01012345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Launch concurrentRequests deposits of 10 into a fresh Current account."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const baseUrl = pm.variables.get(\"baseUrl\").replace(/\\/$/, \"\") + \"/api/v1\";",
+                  "    const customerId = pm.response.json().customerID;",
+                  "",
+                  "    function send(method, route, body) {",
+                  "        return new Promise(function (resolve, reject) {",
+                  "            const options = { url: baseUrl + route, method, header: { \"Content-Type\": \"application/json\" } };",
+                  "            if (body !== undefined) options.body = { mode: \"raw\", raw: JSON.stringify(body) };",
+                  "            pm.sendRequest(options, function (error, response) {",
+                  "                if (error) {",
+                  "                    reject(error);",
+                  "                    return;",
+                  "                }",
+                  "                resolve(response);",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "",
+                  "    async function createAccount(type, balance) {",
+                  "        const response = await send(\"POST\", \"/accounts\", { customerId, accountType: type, openingBalance: balance });",
+                  "        pm.expect(response.code, \"Concurrent scenario account setup\").to.equal(201);",
+                  "        return response.json().accountNumber;",
+                  "    }",
+                  "",
+                  "    async function readState(accountNumber) {",
+                  "        const responses = await Promise.all([",
+                  "            send(\"GET\", \"/accounts/\" + accountNumber),",
+                  "            send(\"GET\", \"/accounts/\" + accountNumber + \"/transactions\")",
+                  "        ]);",
+                  "        responses.forEach(response => pm.expect(response.code, \"Read completed scenario state\").to.equal(200));",
+                  "        return { balance: responses[0].json().balance, history: responses[1].json().accountTransactions };",
+                  "    }",
+                  "",
+                  "    function batchSize() {",
+                  "        const count = Number(pm.variables.get(\"concurrentRequests\"));",
+                  "        pm.expect(Number.isInteger(count) && count >= 2 && count <= 50,",
+                  "            \"concurrentRequests must be an integer from 2 to 50\").to.equal(true);",
+                  "        return count;",
+                  "    }",
+                  "",
+                  "    function assertHistory(history, expectedCount, expectedTypes) {",
+                  "        pm.expect(history).to.have.lengthOf(expectedCount);",
+                  "        pm.expect(new Set(history.map(transaction => transaction.transactionId)).size).to.equal(expectedCount);",
+                  "        history.forEach(function (transaction) {",
+                  "            pm.expect(expectedTypes).to.include(transaction.type);",
+                  "            pm.expect(transaction.amount).to.be.above(0);",
+                  "        });",
+                  "    }",
+                  "async function runScenario() {",
+                  "        const count = batchSize();",
+                  "        const number = await createAccount(\"CURRENT\", 0);",
+                  "        const responses = await Promise.all(Array.from({ length: count }, function () {",
+                  "            return send(\"POST\", \"/accounts/\" + number + \"/deposits\", { amount: 10 });",
+                  "        }));",
+                  "        const state = await readState(number);",
+                  "        pm.test(\"Every concurrent deposit succeeds without a lost update\", function () {",
+                  "            responses.forEach(response => pm.expect(response.code).to.equal(204));",
+                  "            pm.expect(state.balance).to.equal(count * 10);",
+                  "            assertHistory(state.history, count, [\"DEPOSIT\"]);",
+                  "            state.history.forEach(transaction => pm.expect(transaction.amount).to.equal(10));",
+                  "        });",
+                  "    }",
+                  "runScenario().catch(function (error) {",
+                  "            pm.test(\"Concurrent scenario completes\", function () {",
+                  "                throw error;",
+                  "            });",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Competing Savings withdrawals",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Competing Savings withdrawals\",\n  \"email\": \"concurrent.{{$guid}}@example.com\",\n  \"phone\": \"01012345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Launch two withdrawals of 400 from Savings 1500. Exactly one succeeds."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const baseUrl = pm.variables.get(\"baseUrl\").replace(/\\/$/, \"\") + \"/api/v1\";",
+                  "    const customerId = pm.response.json().customerID;",
+                  "",
+                  "    function send(method, route, body) {",
+                  "        return new Promise(function (resolve, reject) {",
+                  "            const options = { url: baseUrl + route, method, header: { \"Content-Type\": \"application/json\" } };",
+                  "            if (body !== undefined) options.body = { mode: \"raw\", raw: JSON.stringify(body) };",
+                  "            pm.sendRequest(options, function (error, response) {",
+                  "                if (error) {",
+                  "                    reject(error);",
+                  "                    return;",
+                  "                }",
+                  "                resolve(response);",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "",
+                  "    async function createAccount(type, balance) {",
+                  "        const response = await send(\"POST\", \"/accounts\", { customerId, accountType: type, openingBalance: balance });",
+                  "        pm.expect(response.code, \"Concurrent scenario account setup\").to.equal(201);",
+                  "        return response.json().accountNumber;",
+                  "    }",
+                  "",
+                  "    async function readState(accountNumber) {",
+                  "        const responses = await Promise.all([",
+                  "            send(\"GET\", \"/accounts/\" + accountNumber),",
+                  "            send(\"GET\", \"/accounts/\" + accountNumber + \"/transactions\")",
+                  "        ]);",
+                  "        responses.forEach(response => pm.expect(response.code, \"Read completed scenario state\").to.equal(200));",
+                  "        return { balance: responses[0].json().balance, history: responses[1].json().accountTransactions };",
+                  "    }",
+                  "",
+                  "    function batchSize() {",
+                  "        const count = Number(pm.variables.get(\"concurrentRequests\"));",
+                  "        pm.expect(Number.isInteger(count) && count >= 2 && count <= 50,",
+                  "            \"concurrentRequests must be an integer from 2 to 50\").to.equal(true);",
+                  "        return count;",
+                  "    }",
+                  "",
+                  "    function assertHistory(history, expectedCount, expectedTypes) {",
+                  "        pm.expect(history).to.have.lengthOf(expectedCount);",
+                  "        pm.expect(new Set(history.map(transaction => transaction.transactionId)).size).to.equal(expectedCount);",
+                  "        history.forEach(function (transaction) {",
+                  "            pm.expect(expectedTypes).to.include(transaction.type);",
+                  "            pm.expect(transaction.amount).to.be.above(0);",
+                  "        });",
+                  "    }",
+                  "async function runScenario() {",
+                  "        const number = await createAccount(\"SAVINGS\", 1500);",
+                  "        const responses = await Promise.all([",
+                  "            send(\"POST\", \"/accounts/\" + number + \"/withdrawals\", { amount: 400 }),",
+                  "            send(\"POST\", \"/accounts/\" + number + \"/withdrawals\", { amount: 400 })",
+                  "        ]);",
+                  "        const state = await readState(number);",
+                  "        pm.test(\"One withdrawal succeeds and the Savings minimum is preserved\", function () {",
+                  "            pm.expect(responses.map(response => response.code).sort()).to.deep.equal([204, 409]);",
+                  "            pm.expect(responses.find(response => response.code === 409).json().code).to.equal(\"INSUFFICIENT_FUNDS_FOR_WITHDRAWAL\");",
+                  "            pm.expect(state.balance).to.equal(1100);",
+                  "            assertHistory(state.history, 1, [\"WITHDRAWAL\"]);",
+                  "            pm.expect(state.history[0].amount).to.equal(400);",
+                  "        });",
+                  "    }",
+                  "runScenario().catch(function (error) {",
+                  "            pm.test(\"Concurrent scenario completes\", function () {",
+                  "                throw error;",
+                  "            });",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Competing transfers from one source",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Competing transfers from one source\",\n  \"email\": \"concurrent.{{$guid}}@example.com\",\n  \"phone\": \"01012345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Launch two transfers of 400 from Savings 1500 to Current 0."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const baseUrl = pm.variables.get(\"baseUrl\").replace(/\\/$/, \"\") + \"/api/v1\";",
+                  "    const customerId = pm.response.json().customerID;",
+                  "",
+                  "    function send(method, route, body) {",
+                  "        return new Promise(function (resolve, reject) {",
+                  "            const options = { url: baseUrl + route, method, header: { \"Content-Type\": \"application/json\" } };",
+                  "            if (body !== undefined) options.body = { mode: \"raw\", raw: JSON.stringify(body) };",
+                  "            pm.sendRequest(options, function (error, response) {",
+                  "                if (error) {",
+                  "                    reject(error);",
+                  "                    return;",
+                  "                }",
+                  "                resolve(response);",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "",
+                  "    async function createAccount(type, balance) {",
+                  "        const response = await send(\"POST\", \"/accounts\", { customerId, accountType: type, openingBalance: balance });",
+                  "        pm.expect(response.code, \"Concurrent scenario account setup\").to.equal(201);",
+                  "        return response.json().accountNumber;",
+                  "    }",
+                  "",
+                  "    async function readState(accountNumber) {",
+                  "        const responses = await Promise.all([",
+                  "            send(\"GET\", \"/accounts/\" + accountNumber),",
+                  "            send(\"GET\", \"/accounts/\" + accountNumber + \"/transactions\")",
+                  "        ]);",
+                  "        responses.forEach(response => pm.expect(response.code, \"Read completed scenario state\").to.equal(200));",
+                  "        return { balance: responses[0].json().balance, history: responses[1].json().accountTransactions };",
+                  "    }",
+                  "",
+                  "    function batchSize() {",
+                  "        const count = Number(pm.variables.get(\"concurrentRequests\"));",
+                  "        pm.expect(Number.isInteger(count) && count >= 2 && count <= 50,",
+                  "            \"concurrentRequests must be an integer from 2 to 50\").to.equal(true);",
+                  "        return count;",
+                  "    }",
+                  "",
+                  "    function assertHistory(history, expectedCount, expectedTypes) {",
+                  "        pm.expect(history).to.have.lengthOf(expectedCount);",
+                  "        pm.expect(new Set(history.map(transaction => transaction.transactionId)).size).to.equal(expectedCount);",
+                  "        history.forEach(function (transaction) {",
+                  "            pm.expect(expectedTypes).to.include(transaction.type);",
+                  "            pm.expect(transaction.amount).to.be.above(0);",
+                  "        });",
+                  "    }",
+                  "async function runScenario() {",
+                  "        const sourceNumber = await createAccount(\"SAVINGS\", 1500);",
+                  "        const destinationNumber = await createAccount(\"CURRENT\", 0);",
+                  "        const body = { sourceAccountNumber: sourceNumber, destinationAccountNumber: destinationNumber, amount: 400 };",
+                  "        const responses = await Promise.all([send(\"POST\", \"/transfers\", body), send(\"POST\", \"/transfers\", body)]);",
+                  "        const states = await Promise.all([readState(sourceNumber), readState(destinationNumber)]);",
+                  "        pm.test(\"Exactly one competing transfer changes both accounts\", function () {",
+                  "            pm.expect(responses.map(response => response.code).sort()).to.deep.equal([204, 409]);",
+                  "            pm.expect(responses.find(response => response.code === 409).json().code).to.equal(\"INSUFFICIENT_FUNDS_FOR_WITHDRAWAL\");",
+                  "            pm.expect(states[0].balance).to.equal(1100);",
+                  "            pm.expect(states[1].balance).to.equal(400);",
+                  "            pm.expect(states[0].balance + states[1].balance).to.equal(1500);",
+                  "            assertHistory(states[0].history, 1, [\"WITHDRAWAL\"]);",
+                  "            assertHistory(states[1].history, 1, [\"DEPOSIT\"]);",
+                  "            pm.expect(states[0].history[0].amount).to.equal(400);",
+                  "            pm.expect(states[1].history[0].amount).to.equal(400);",
+                  "        });",
+                  "    }",
+                  "runScenario().catch(function (error) {",
+                  "            pm.test(\"Concurrent scenario completes\", function () {",
+                  "                throw error;",
+                  "            });",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Opposite-direction transfers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/customers",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Opposite-direction transfers\",\n  \"email\": \"concurrent.{{$guid}}@example.com\",\n  \"phone\": \"01012345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Launch concurrentRequests pairs of opposite transfers between two Current accounts."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const expectedStatus = 201;",
+                  "pm.test(\"Expected HTTP status\", function () {",
+                  "                pm.response.to.have.status(expectedStatus);",
+                  "            });",
+                  "const baseUrl = pm.variables.get(\"baseUrl\").replace(/\\/$/, \"\") + \"/api/v1\";",
+                  "    const customerId = pm.response.json().customerID;",
+                  "",
+                  "    function send(method, route, body) {",
+                  "        return new Promise(function (resolve, reject) {",
+                  "            const options = { url: baseUrl + route, method, header: { \"Content-Type\": \"application/json\" } };",
+                  "            if (body !== undefined) options.body = { mode: \"raw\", raw: JSON.stringify(body) };",
+                  "            pm.sendRequest(options, function (error, response) {",
+                  "                if (error) {",
+                  "                    reject(error);",
+                  "                    return;",
+                  "                }",
+                  "                resolve(response);",
+                  "            });",
+                  "        });",
+                  "    }",
+                  "",
+                  "    async function createAccount(type, balance) {",
+                  "        const response = await send(\"POST\", \"/accounts\", { customerId, accountType: type, openingBalance: balance });",
+                  "        pm.expect(response.code, \"Concurrent scenario account setup\").to.equal(201);",
+                  "        return response.json().accountNumber;",
+                  "    }",
+                  "",
+                  "    async function readState(accountNumber) {",
+                  "        const responses = await Promise.all([",
+                  "            send(\"GET\", \"/accounts/\" + accountNumber),",
+                  "            send(\"GET\", \"/accounts/\" + accountNumber + \"/transactions\")",
+                  "        ]);",
+                  "        responses.forEach(response => pm.expect(response.code, \"Read completed scenario state\").to.equal(200));",
+                  "        return { balance: responses[0].json().balance, history: responses[1].json().accountTransactions };",
+                  "    }",
+                  "",
+                  "    function batchSize() {",
+                  "        const count = Number(pm.variables.get(\"concurrentRequests\"));",
+                  "        pm.expect(Number.isInteger(count) && count >= 2 && count <= 50,",
+                  "            \"concurrentRequests must be an integer from 2 to 50\").to.equal(true);",
+                  "        return count;",
+                  "    }",
+                  "",
+                  "    function assertHistory(history, expectedCount, expectedTypes) {",
+                  "        pm.expect(history).to.have.lengthOf(expectedCount);",
+                  "        pm.expect(new Set(history.map(transaction => transaction.transactionId)).size).to.equal(expectedCount);",
+                  "        history.forEach(function (transaction) {",
+                  "            pm.expect(expectedTypes).to.include(transaction.type);",
+                  "            pm.expect(transaction.amount).to.be.above(0);",
+                  "        });",
+                  "    }",
+                  "async function runScenario() {",
+                  "        const count = batchSize();",
+                  "        const first = await createAccount(\"CURRENT\", 1000);",
+                  "        const second = await createAccount(\"CURRENT\", 1000);",
+                  "        const tasks = [];",
+                  "        for (let index = 0; index < count; index++) {",
+                  "            tasks.push(send(\"POST\", \"/transfers\", { sourceAccountNumber: first, destinationAccountNumber: second, amount: 50 }));",
+                  "            tasks.push(send(\"POST\", \"/transfers\", { sourceAccountNumber: second, destinationAccountNumber: first, amount: 50 }));",
+                  "        }",
+                  "        const responses = await Promise.all(tasks);",
+                  "        const states = await Promise.all([readState(first), readState(second)]);",
+                  "        pm.test(\"Opposite transfers complete with expected final balances and histories\", function () {",
+                  "            responses.forEach(response => pm.expect(response.code).to.equal(204));",
+                  "            states.forEach(function (state) {",
+                  "                pm.expect(state.balance).to.equal(1000);",
+                  "                assertHistory(state.history, count * 2, [\"DEPOSIT\", \"WITHDRAWAL\"]);",
+                  "                pm.expect(state.history.filter(transaction => transaction.type === \"DEPOSIT\")).to.have.lengthOf(count);",
+                  "                pm.expect(state.history.filter(transaction => transaction.type === \"WITHDRAWAL\")).to.have.lengthOf(count);",
+                  "                state.history.forEach(transaction => pm.expect(transaction.amount).to.equal(50));",
+                  "            });",
+                  "            pm.expect(states[0].balance + states[1].balance).to.equal(2000);",
+                  "        });",
+                  "    }",
+                  "runScenario().catch(function (error) {",
+                  "            pm.test(\"Concurrent scenario completes\", function () {",
+                  "                throw error;",
+                  "            });",
+                  "        });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

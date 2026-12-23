@@ -1,6 +1,8 @@
 package Models;
 
 
+import banking.exceptions.InsufficientOpeningBalance;
+
 import java.math.BigDecimal;
 
 public class SavingsAccount extends BankAccount {
@@ -19,7 +21,7 @@ public class SavingsAccount extends BankAccount {
 
     private static BigDecimal validateMinimumBalance(BigDecimal balance) {
         if(balance == null || balance.compareTo(MINIMUM_BALANCE) < 0)
-            throw new IllegalArgumentException("Cannot Open an Account With a Balance less than Minimum Balance");
+            throw new InsufficientOpeningBalance("Cannot Open an Account With a Balance less than Minimum Balance");
         return balance;
     }
 
